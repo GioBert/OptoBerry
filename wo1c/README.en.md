@@ -1,6 +1,6 @@
 # WO1C reading reference
 
-[Italiano](README.md) · [OptoBerry](../README.en.md) · [Energy](../energy.en.md)
+[Italiano](README.md) · [OptoBerry](../README.en.md) · [Energy](../docs/energy.en.md)
 
 Scope: CU401B_S, controller ID 204D, software index 26, Vitosoft 300 SID1 8.0.6.4. This offline reference does not change the polling plan. Other firmware may differ.
 
@@ -34,7 +34,7 @@ Offsets start at zero. Probe readings use signed little-endian tenths. A nonzero
 
 Compare 0105 with 1280 and B434 with B40B under stable compressor operation. B404 is also selectable. Four new series start at upgrade time. Aggregates are available as CSV. Statistics use 0480 over the last 24 hours. Every observed 0→1 transition counts as a start. Only cycles with a subsequent stop enter the mean. Invalid records and gaps over 20 s break cycles. Runtime sums observed intervals starting in state 1. Coverage shows the fraction of the day observed.
 
-`python3 -B wo1c_plus.py` lists the 14 Discovery configurations. Check identifiers, topics and permissions before publishing. Together with 23 baseline and 3 earlier sensors and 4 alert entities this gives 44 entities. Each `wo1c.extra` entry in `optoberry/v1/state` holds [Unix seconds, value]. Expiry is 180 s, 300 s for the outdoor mean and 7 h for load classes. Charts and statistics live in the panel. For rollback restore the previous reader and panel, remove only newly created configurations and restart the reader, publisher and panel. The SQLite schema is unchanged.
+`python3 -B src/wo1c_plus.py` lists the 14 Discovery configurations. Check identifiers, topics and permissions before publishing. Together with 23 baseline and 3 earlier sensors and 4 alert entities this gives 44 entities. Each `wo1c.extra` entry in `optoberry/v1/state` holds [Unix seconds, value]. Expiry is 180 s, 300 s for the outdoor mean and 7 h for load classes. Charts and statistics live in the panel. For rollback restore the previous reader and panel, remove only newly created configurations and restart the reader, publisher and panel. The SQLite schema is unchanged.
 
 ## Verification on the controller
 
@@ -91,11 +91,11 @@ All 16 additional addresses responded on one compatible controller, covering 21 
 | 0582, 0502 | 4 | Primary source runtime in seconds and count. Zero values remain unconfirmed |
 | 0A06 | 3 | Humidity with observed status 06. Exclude from publication |
 
-Initial observations with the compressor idle require further tests in active modes. Run python -B -m unittest test_validation from the repository root for synthetic tests.
+Initial observations with the compressor idle require further tests in active modes. Run python -B tests/run.py from the repository root for synthetic tests.
 
 ## Diagnostics from saved captures
 
-Run `python -B wo1c_snapshot.py path/live.jsonl path/live2.jsonl` from the repository root with private files from the same controller and run. The JSON contains two HC1 target histories and raw DHW circulation data. No serial access is needed.
+Run `python -B src/wo1c_snapshot.py path/live.jsonl path/live2.jsonl` from the repository root with private files from the same controller and run. The JSON contains two HC1 target histories and raw DHW circulation data. No serial access is needed.
 
 Bytes 4–5 of 1280 are checked against 1800. Bytes 2–3 are checked against bytes 4–5 of 1180. References must be within 15 seconds and cannot be reused. Only matching tenths strictly between 0 and 100 °C pass the preview filter. These are targets. Check timestamps and quality before use. The weekly schedule is grouped into seven days only when all 56 slots are present. XMLV comparison is separate.
 
@@ -103,7 +103,7 @@ Bytes 4–5 of 1280 are checked against 1800. Bytes 2–3 are checked against by
 
 The reader checks the revision and uses idle time for reads only. It requires writes disabled, an empty allowlist, /etc/optoberry/wo1c.enabled present and validation.until absent at startup. The separate /run/optoberry/wo1c.json file leaves the 51 channels intact. Targets are checked about every 45 seconds and expire after 120 seconds. Flow minus target uses readings within 15 seconds. Only complete schedules are exposed, refreshed daily and valid for 25 hours.
 
-Run `python wo1c_discovery.py` to generate three local discovery documents without publishing. The existing MQTT state gains an optional wo1c field. Requested entity IDs are sensor.vitocal_mandata_richiesta, sensor.vitocal_ambiente_richiesto and sensor.vitocal_programma_ricircolo. The last reports the capture time. Attributes lun through dom contain raw bytes, provisional periods with mode codes and unresolved slot indices. A programme does not establish actual pump operation.
+Run `python src/wo1c_discovery.py` to generate three local discovery documents without publishing. The existing MQTT state gains an optional wo1c field. Requested entity IDs are sensor.vitocal_mandata_richiesta, sensor.vitocal_ambiente_richiesto and sensor.vitocal_programma_ricircolo. The last reports the capture time. Attributes lun through dom contain raw bytes, provisional periods with mode codes and unresolved slot indices. A programme does not establish actual pump operation.
 
 Both targets matched in 17 comparisons each during heating. A difference of one tenth of a degree while idle during a target change supports dropping mismatched pairs. Circulation slots were checked byte for byte. DHW production and defrost still require testing.
 

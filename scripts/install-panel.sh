@@ -1,18 +1,18 @@
 #!/bin/sh
 # Run as root from this directory after installing Debian python3-aiohttp.
 set -eu
-cd "$(dirname "$0")"
-python3 -B -c 'import aiohttp, diagnostics, history'
+cd "$(dirname "$0")/.."
+(cd src && python3 -B -c 'import aiohttp, diagnostics, history')
 getent passwd optoberry >/dev/null
 if ! getent passwd optoberry-panel >/dev/null; then
     useradd --system --user-group --no-create-home --shell /usr/sbin/nologin optoberry-panel
 fi
 root=/opt/optoberry/panel
 install -d -m 755 "$root" "$root/panel"
-install -m 644 alerts.py diagnostics.py protocol.py history.py energy.py balance.py day_balance.py survey.py wo1c_live.py wo1c_plus.py cycles.py catalog.json "$root/"
+install -m 644 src/alerts.py src/diagnostics.py src/protocol.py src/history.py src/energy.py src/balance.py src/day_balance.py src/survey.py src/wo1c_live.py src/wo1c_plus.py src/cycles.py src/catalog.json "$root/"
 install -m 644 panel/alerts.* panel/energy.* panel/configuration.* panel/index.html panel/panel.css panel/panel.js panel/schedule.js panel/mark.svg "$root/panel/"
-install -m 644 optoberry-panel.service optoberry-history.socket optoberry-history@.service /etc/systemd/system/
-systemd-analyze verify optoberry-panel.service optoberry-history.socket optoberry-history@check.service
+install -m 644 systemd/optoberry-panel.service systemd/optoberry-history.socket systemd/optoberry-history@.service /etc/systemd/system/
+systemd-analyze verify /etc/systemd/system/optoberry-panel.service /etc/systemd/system/optoberry-history.socket /etc/systemd/system/optoberry-history@.service
 systemctl daemon-reload
 systemctl enable --now optoberry-history.socket optoberry-panel.service
 systemctl restart optoberry-panel.service

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
-const js=fs.readFileSync(__dirname+'/panel/configuration.js','utf8');
+const js=fs.readFileSync(__dirname+'/../panel/configuration.js','utf8');
 const sandbox={};
 vm.runInNewContext(js.slice(js.indexOf('function value('),js.indexOf('function fmt('))+
  js.slice(js.indexOf('function decodePeriods('),js.indexOf('function timetable(')),sandbox);

@@ -23,10 +23,10 @@ Il rapporto usa il calore indicato e l’assorbimento del compressore negli stes
 Dopo aver installato il pannello e il pubblicatore aggiornati, controllare il fuso orario del Pi. Dalla cartella del progetto, come amministratore, eseguire i comandi seguenti. Il calcolo giornaliero usa SQLite in sola lettura e un file in RAM ricostruibile. I campi facoltativi `balance` e `balance_previous` su `optoberry/v1/state` riportano oggi e ieri. Si aggiornano circa ogni minuto. I 23 campi originali restano utilizzabili anche senza timer.
 
 ```sh
-install -m 644 optoberry-balance.service optoberry-balance.timer /etc/systemd/system/
+install -m 644 systemd/optoberry-balance.service systemd/optoberry-balance.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now optoberry-balance.timer
-python3 -B -m unittest test_energy test_balance
+python3 -B tests/run.py
 ```
 
 ## Leggere il grafico
@@ -46,4 +46,4 @@ Espandi una riga per vedere gli estremi osservati, il minimo, il picco di potenz
 
 ## Installazione e verifica
 
-Usare [install-panel.sh](install-panel.sh) per installare insieme pagina, servizio e lettore dello storico. La pagina usa solo `GET /energy.json?hours=24` oppure `hours=6` tramite gli stessi ingressi protetti della diagnostica. Il processo dello storico apre SQLite in sola lettura. Nessuna richiesta aggiuntiva alla seriale e nessuna nuova dipendenza. Per provare dati sintetici avviare `python3 diagnostics.py --demo` e aprire `/energy`. Eseguire `python3 -m unittest test_energy` dalla cartella del repository.
+Usare [install-panel.sh](../scripts/install-panel.sh) per installare insieme pagina, servizio e lettore dello storico. La pagina usa solo `GET /energy.json?hours=24` oppure `hours=6` tramite gli stessi ingressi protetti della diagnostica. Il processo dello storico apre SQLite in sola lettura. Nessuna richiesta aggiuntiva alla seriale e nessuna nuova dipendenza. Per provare dati sintetici avviare `python3 src/diagnostics.py --demo` e aprire `/energy`. Eseguire `python3 -B tests/run.py` dalla cartella del repository.

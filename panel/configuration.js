@@ -8,6 +8,12 @@ function node(parent,tag,text,cls=''){
  const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
 }
 document.documentElement.lang=en?'en':'it';
+ const brandLink=document.querySelector('a.brand');
+ if(brandLink){
+  brandLink.title=en?'OptoBerry on GitHub (new tab)':'OptoBerry su GitHub (nuova scheda)';
+  brandLink.setAttribute('aria-label',brandLink.title);
+ }
+
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
 $('lang').textContent=en?'IT':'EN';
 $('lang').onclick=()=>{localStorage.lang=en?'it':'en';location.reload()};

@@ -2,13 +2,13 @@
 
 [New installation and Discovery](quickstart.en.md)
 
-[Italiano](operations.md) · [Project](README.en.md)
+[Italiano](operations.md) · [Project](../README.en.md)
 
-The service reads 51 channels on a WO1C controller with ID 204D. Use Linux with systemd, Python 3.11+ and pySerial. Check the device path in optoberry.py and connect exactly one CH340 adapter (1a86:7523). Stop other readers first.
+The service reads 51 channels on a WO1C controller with ID 204D. Use Linux with systemd, Python 3.11+ and pySerial. Check the device path in src/optoberry.py and connect exactly one CH340 adapter (1a86:7523). Stop other readers first.
 
 ## Fresh install
 
-From the source folder run [the installer](install.sh) with `sudo bash install.sh`. It stops if the account, configuration or service already exists. The collector needs no broker and opens no network ports.
+From the source folder run [the installer](../scripts/install.sh) with `sudo bash scripts/install.sh`. It stops if the account, configuration or service already exists. The collector needs no broker and opens no network ports.
 
 ```sh
 sudo systemctl status optoberry
@@ -30,7 +30,7 @@ The service reads the setting before and after sending. An uncertain result leav
 
 ## Maintenance and rollback
 
-Use `sudo systemctl disable --now optoberry` to stop and disable automatic startup. Check the log for EOT confirmation and serial closure. Back up configuration and database with the service stopped. Stage updates in separate version directories, run `python3 -B test_optoberry.py`, keep writes disabled, check schema compatibility and update the `/opt/optoberry/current` link. To roll back, restore the previous link, unit and compatible data while stopped. Run `sudo systemctl daemon-reload` and `sudo systemctl enable --now optoberry`. Check controller ID, channel count and freshness.
+Use `sudo systemctl disable --now optoberry` to stop and disable automatic startup. Check the log for EOT confirmation and serial closure. Back up configuration and database with the service stopped. Stage updates in separate version directories, run `python3 -B tests/run.py`, keep writes disabled, check schema compatibility and update the `/opt/optoberry/current` link. To roll back, restore the previous link, unit and compatible data while stopped. Run `sudo systemctl daemon-reload` and `sudo systemctl enable --now optoberry`. Check controller ID, channel count and freshness.
 
 ## Optional MQTT
 

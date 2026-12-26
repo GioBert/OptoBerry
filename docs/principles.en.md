@@ -67,3 +67,7 @@ Publish all redistributable technical knowledge, including dictionaries, address
 Credit reference projects. For manuals give the manufacturer, title, document number, edition and pages where available. Prefer manufacturer links. Check provenance and rights before distributing third-party text, data or code. Citation alone does not grant permission.
 
 Keep personal and household data, raw records, exports, credentials, images of the owner’s installation and devices, and copies or scans of manufacturer documentation out of Git and public packages. Use original illustrations and screenshots with synthetic data only. Review every file, metadata and the final archive with the owner before publication.
+
+## OB-012 · rc.4 · Project link
+
+Panel users can reach guides and updates through both the OptoBerry symbol and name. Existing footer links remain available. The logo opens the repository in a separate tab without sending a referrer. No remote resource is required on load. Check the target, keyboard access, IT/EN labels and mobile layout on all pages. Readings, history and automations are unaffected.

@@ -65,7 +65,7 @@ class Reference(unittest.TestCase):
 
     def test_registers_match_reader(self):
         import sys
-        sys.path.insert(0,str(HERE.parent))
+        sys.path.insert(0,str(HERE.parent / "src"))
         try:
             from protocol import PLAN
             from wo1c_plus import READS

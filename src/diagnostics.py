@@ -8,7 +8,9 @@ from pathlib import Path
 from aiohttp import web
 from protocol import PLAN
 
-ROOT = Path(__file__).parent / "panel"
+MODULE_DIR = Path(__file__).resolve().parent
+# The installer places assets beside the modules, the checkout keeps them at the root.
+ROOT = (MODULE_DIR.parent if MODULE_DIR.name == "src" else MODULE_DIR) / "panel"
 SNAPSHOT = Path("/run/optoberry/latest.json")
 SOCKET = "/run/optoberry-history.sock"
 FILES = {"alerts.js":"alerts.js", "alerts.css":"alerts.css", "schedule.js":"schedule.js", "energy":"energy.html", "energy.css":"energy.css", "energy.js":"energy.js", "configuration": "configuration.html", "configuration.css": "configuration.css", "configuration.js": "configuration.js", "mark.svg": "mark.svg", "": "index.html", "panel.css": "panel.css", "panel.js": "panel.js"}

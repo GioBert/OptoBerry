@@ -8,7 +8,7 @@ Apri **Configurazione** nel pannello. A destra scegli l’acquisizione da esport
 
 ## Che cosa contiene il backup
 
-Il [catalogo di base](catalog.json) raccoglie dodici voci bilingui. Comprende gli obiettivi ambiente e ACS, la curva climatica, il limite di mandata, le isteresi ACS, due consensi e il programma del primo circuito. I consensi sono codici, non misure di consumo. La lettura di un indirizzo non dimostra che un accessorio sia installato. Il confronto con i valori iniziali riguarda undici voci. Verifica sempre i dati indicativi del manuale sul display prima di trarre conclusioni.
+Il [catalogo di base](../src/catalog.json) raccoglie dodici voci bilingui. Comprende gli obiettivi ambiente e ACS, la curva climatica, il limite di mandata, le isteresi ACS, due consensi e il programma del primo circuito. I consensi sono codici, non misure di consumo. La lettura di un indirizzo non dimostra che un accessorio sia installato. Il confronto con i valori iniziali riguarda undici voci. Verifica sempre i dati indicativi del manuale sul display prima di trarre conclusioni.
 
 * **JSON** salva tutti i campioni della data a destra, catalogo, unità, versione, ora Unix e byte esadecimali. L’impronta SHA-256 copre il testo UTF-8 generato da `JSON.stringify(data)` prima dell’inserimento nella busta. Serve a rilevare alterazioni accidentali, non autentica il mittente.
 * **CSV** include tutte le righe del confronto, separate da punto e virgola. Importa i codici come testo. Filtri e ricerca limitano solo la vista e la stampa.
@@ -28,7 +28,7 @@ Queste fonti indipendenti aiutano a interpretare eventi e conversioni. Il catalo
 
 ## Installazione e conservazione
 
-Installa lettore e [pannello](diagnostics.md) della stessa versione. Per la prova locale usa `python3 diagnostics.py --demo` e apri `http://127.0.0.1:8787/configuration`. La demo genera due esempi sintetici. Per un impianto reale, verifica prima modello, dimensioni e compatibilità di ogni voce. Il profilo pubblico è specifico per WO1C 204D e la raccolta aggiuntiva è facoltativa.
+Installa lettore e [pannello](diagnostics.md) della stessa versione. Per la prova locale usa `python3 src/diagnostics.py --demo` e apri `http://127.0.0.1:8787/configuration`. La demo genera due esempi sintetici. Per un impianto reale, verifica prima modello, dimensioni e compatibilità di ogni voce. Il profilo pubblico è specifico per WO1C 204D e la raccolta aggiuntiva è facoltativa.
 
 Con `writes_enabled = false` e `allow = []`, crea come amministratore il file vuoto `/etc/optoberry/survey.enabled` e riavvia il servizio `optoberry`. Il lettore identificato riusa otto campioni ordinari e legge gli altri nelle pause. Nessuna richiesta del browser raggiunge la seriale. Il campionamento tenta un ciclo ogni 24 ore dall’avvio del precedente, senza recuperare i periodi persi. In caso di interruzione resta disponibile l’ultima acquisizione completa. Controlla la data. Il file di abilitazione può essere rinominato a servizio fermo per sospendere i cicli successivi.
 

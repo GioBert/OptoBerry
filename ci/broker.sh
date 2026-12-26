@@ -18,9 +18,11 @@ keyfile $d/key
 EOF
 mosquitto -c "$d/test.conf" &
 broker=$!
-python3 -B mqtt_examples.py channels > /etc/optoberry/channels.json
+python3 -B src/mqtt_examples.py channels > /etc/optoberry/channels.json
 mkdir -p /run/optoberry
 python3 -B - <<'PY'
+import sys
+sys.path.insert(0,"src")
 from panel_demo import samples
 from wo1c_live import demo
 import json,time
@@ -34,6 +36,8 @@ MQTT_HOST=127.0.0.1 CREDENTIALS_DIRECTORY="$d" /tmp/mqtt/bin/python -B /opt/opto
 pub=$!
 mosquitto_sub -h 127.0.0.1 -p 8883 --cafile "$d/ca" -t optoberry/v1/state -C 1 -W 20 > /tmp/sample.json
 python3 -B - <<'PY'
+import sys
+sys.path.insert(0,"src")
 from mqtt_examples import discovery
 import jinja2,json,yaml
 automation=yaml.safe_load(open('examples/alert-notification.yaml'))

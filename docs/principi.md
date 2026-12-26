@@ -76,3 +76,7 @@ Pubblicare tutte le conoscenze tecniche redistribuibili, inclusi dizionari, indi
 Citare i progetti di riferimento e indicare per i manuali produttore, titolo, codice, edizione e pagine disponibili, privilegiando il sito del costruttore. Verificare provenienza e diritti prima di distribuire testi, dati o codice altrui. La citazione da sola non è un permesso.
 
 Tenere fuori da Git e dai pacchetti pubblici dati personali, informazioni domestiche, registrazioni grezze, esportazioni, credenziali, fotografie o immagini dell’impianto e dei dispositivi dell’utente, copie e scansioni della documentazione dei costruttori. Usare soltanto illustrazioni proprie e schermate con dati sintetici. Verificare ogni file, i metadati e l’archivio finale prima della revisione con il proprietario.
+
+## OB-012 · rc.4 · Collegamento al progetto
+
+Chi consulta il pannello può raggiungere guide e aggiornamenti selezionando simbolo o nome OptoBerry. Il collegamento testuale nel piè di pagina resta disponibile dove presente. Il logo apre la repository in una scheda separata senza trasmettere il referrer. Nessuna risorsa remota è necessaria al caricamento. Verificare destinazione, tastiera, etichetta IT/EN e layout mobile su tutte le pagine. Nessun effetto su letture, storico o automazioni.

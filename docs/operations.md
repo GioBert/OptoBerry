@@ -2,13 +2,13 @@
 
 [Prima installazione e Discovery](quickstart.md)
 
-[English](operations.en.md) · [Progetto](README.md)
+[English](operations.en.md) · [Progetto](../README.md)
 
-Il servizio legge 51 canali della Vitotronic WO1C con identificativo 204D. Richiede Linux con systemd, Python 3.11 o successivo e pySerial. Il profilo presuppone un solo adattatore CH340 (1a86:7523). Verifica il percorso in `optoberry.py` e ferma eventuali altri lettori prima di avviare il servizio.
+Il servizio legge 51 canali della Vitotronic WO1C con identificativo 204D. Richiede Linux con systemd, Python 3.11 o successivo e pySerial. Il profilo presuppone un solo adattatore CH340 (1a86:7523). Verifica il percorso in `src/optoberry.py` e ferma eventuali altri lettori prima di avviare il servizio.
 
 ## Installazione su un sistema nuovo
 
-Dal terminale di amministrazione, nella cartella dei sorgenti, esegui i [comandi di installazione](install.sh) con `sudo bash install.sh`. L’installazione si interrompe se esistono già configurazione, utente o servizio. Non serve un broker. Il servizio non apre porte di rete.
+Dal terminale di amministrazione, nella cartella dei sorgenti, esegui i [comandi di installazione](../scripts/install.sh) con `sudo bash scripts/install.sh`. L’installazione si interrompe se esistono già configurazione, utente o servizio. Non serve un broker. Il servizio non apre porte di rete.
 
 ```sh
 sudo systemctl status optoberry
@@ -30,7 +30,7 @@ Il servizio rilegge il valore prima e dopo l’invio. Una risposta incerta lasci
 
 ## Manutenzione e ripristino
 
-Per fermare anche l’avvio automatico usa `sudo systemctl disable --now optoberry`. Verifica nel registro la conferma EOT e la chiusura della seriale. Prima di un aggiornamento salva configurazione e database a servizio fermo, prepara i nuovi file in una cartella di versione separata e lancia `python3 -B test_optoberry.py`. Mantieni la sola lettura. Aggiorna il collegamento `/opt/optoberry/current` e verifica la compatibilità dello schema. Per tornare indietro ripristina collegamento, unità e dati compatibili a servizio fermo. Esegui `sudo systemctl daemon-reload` e `sudo systemctl enable --now optoberry`. Controlla identificativo, numero e freschezza dei canali.
+Per fermare anche l’avvio automatico usa `sudo systemctl disable --now optoberry`. Verifica nel registro la conferma EOT e la chiusura della seriale. Prima di un aggiornamento salva configurazione e database a servizio fermo, prepara i nuovi file in una cartella di versione separata e lancia `python3 -B tests/run.py`. Mantieni la sola lettura. Aggiorna il collegamento `/opt/optoberry/current` e verifica la compatibilità dello schema. Per tornare indietro ripristina collegamento, unità e dati compatibili a servizio fermo. Esegui `sudo systemctl daemon-reload` e `sudo systemctl enable --now optoberry`. Controlla identificativo, numero e freschezza dei canali.
 
 ## MQTT facoltativo
 

@@ -7,6 +7,31 @@ from wo1c_live import day_attributes
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_project_links(self):
+        from html.parser import HTMLParser
+        from pathlib import Path
+
+        class Header(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.links = []
+
+            def handle_starttag(self, tag, attrs):
+                values = dict(attrs)
+                if tag == "a" and "brand" in values.get("class", "").split():
+                    self.links.append(values)
+
+        for page in ("index", "energy", "configuration"):
+            with self.subTest(page=page):
+                header = Header()
+                path = Path(__file__).resolve().parents[1] / "panel" / (page + ".html")
+                header.feed(path.read_text(encoding="utf-8"))
+                link, = header.links
+                self.assertEqual(link["href"], "https://github.com/GioBert/OptoBerry")
+                self.assertEqual(link["target"], "_blank")
+                self.assertTrue({"noopener", "noreferrer"} <= set(link["rel"].split()))
+                self.assertIn("GitHub", link["aria-label"])
+
     def test_discovery(self):
         base, full = discovery(), discovery(True)
         self.assertEqual((len(base), len(full)), (23, 44))

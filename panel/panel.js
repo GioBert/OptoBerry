@@ -100,7 +100,13 @@ function register(k,parent){
 function translate(){
  buildPlant();buildInventory();
  all('[data-it]').forEach(x=>put(x,tr(x.dataset.it)));
- document.documentElement.lang=en?'en':'it';put($('lang'),en?'IT':'EN');
+ document.documentElement.lang=en?'en':'it';
+ const brandLink=document.querySelector('a.brand');
+ if(brandLink){
+  brandLink.title=en?'OptoBerry on GitHub (new tab)':'OptoBerry su GitHub (nuova scheda)';
+  brandLink.setAttribute('aria-label',brandLink.title);
+ }
+put($('lang'),en?'IT':'EN');
  all('[data-i]').forEach(e=>put(e,t(e.dataset.i)));
  $('filter').placeholder=t('find');$('filter').value='';
  $('regs').replaceChildren();keys.forEach(k=>register(k,$('regs')));

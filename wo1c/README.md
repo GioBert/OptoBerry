@@ -1,6 +1,6 @@
 # WO1C · Come interpretare le letture
 
-[English](README.en.md) · [OptoBerry](../README.md) · [Energia](../energy.md)
+[English](README.en.md) · [OptoBerry](../README.md) · [Energia](../docs/energy.md)
 
 Questi riferimenti riguardano il profilo CU401B_S, identificativo 204D, indice software 26 e Vitosoft 300 SID1 8.0.6.4. Servono per analizzare esportazioni già disponibili. Un altro firmware può cambiare indirizzi, tipi e funzioni. L’indice non abilita nuove letture.
 
@@ -23,7 +23,7 @@ I byte sono numerati da zero. Le sonde usano due byte con segno in decimi, meno 
 
 In **Andamento** confrontare 0105 con 1280 e B434 con B40B, preferibilmente a compressore stabile. Anche B404 è selezionabile. Le quattro nuove serie iniziano con l’aggiornamento. I punti sono aggregati e si possono esportare in CSV. Le statistiche sulle ultime 24 ore usano 0480. Un passaggio 0→1 conta come avviamento. La media richiede anche il ritorno a zero. Dati invalidi o intervalli superiori a 20 s interrompono il ciclo. Il tempo attivo somma gli intervalli osservati con stato iniziale 1. La copertura è la quota di giornata osservata.
 
-`python3 -B wo1c_plus.py` elenca le 14 configurazioni Discovery. Verificare identificativi, topic e permessi prima di pubblicarle sul broker. Con le 23 entità di base e le 3 precedenti e le 4 segnalazioni si arriva a 44. Nel messaggio `optoberry/v1/state` ogni voce di `wo1c.extra` contiene [Unix in secondi, valore]. Scadenza di 180 s, 300 s per la media esterna e 7 ore per le classi. I grafici e le statistiche sono nel pannello. Per tornare alla versione precedente conservare la copia del lettore e del pannello, rimuovere soltanto le configurazioni create e riavviare lettore, pubblicatore e pannello. Lo schema SQLite resta invariato.
+`python3 -B src/wo1c_plus.py` elenca le 14 configurazioni Discovery. Verificare identificativi, topic e permessi prima di pubblicarle sul broker. Con le 23 entità di base e le 3 precedenti e le 4 segnalazioni si arriva a 44. Nel messaggio `optoberry/v1/state` ogni voce di `wo1c.extra` contiene [Unix in secondi, valore]. Scadenza di 180 s, 300 s per la media esterna e 7 ore per le classi. I grafici e le statistiche sono nel pannello. Per tornare alla versione precedente conservare la copia del lettore e del pannello, rimuovere soltanto le configurazioni create e riavviare lettore, pubblicatore e pannello. Lo schema SQLite resta invariato.
 
 ## Consultare il catalogo
 
@@ -100,11 +100,11 @@ Su una regolazione compatibile hanno risposto 16 indirizzi aggiuntivi. Le rispos
 | 0582, 0502 | 4 | Tempo in secondi e conteggio della fonte primaria. Zeri da confermare |
 | 0A06 | 3 | Umidità con stato 06 osservato. Escludere dalla pubblicazione |
 
-Il primo campione a compressore fermo non dimostra la validità nei regimi attivi. Per ripetere i test sintetici eseguire python -B -m unittest test_validation dalla radice del repository.
+Il primo campione a compressore fermo non dimostra la validità nei regimi attivi. Per ripetere i test sintetici eseguire python -B tests/run.py dalla radice del repository.
 
 ## Diagnostica da acquisizioni salvate
 
-Dalla radice del repository eseguire `python -B wo1c_snapshot.py percorso/live.jsonl percorso/live2.jsonl`. Il risultato JSON contiene lo storico dei due obiettivi CR1 e i dati grezzi del ricircolo ACS. Nessuna comunicazione con la porta seriale. Usare file privati della stessa campagna e della stessa regolazione.
+Dalla radice del repository eseguire `python -B src/wo1c_snapshot.py percorso/live.jsonl percorso/live2.jsonl`. Il risultato JSON contiene lo storico dei due obiettivi CR1 e i dati grezzi del ricircolo ACS. Nessuna comunicazione con la porta seriale. Usare file privati della stessa campagna e della stessa regolazione.
 
 Per ogni lettura 1280 confrontare i byte 4–5 con 1800 e i byte 2–3 con i byte 4–5 di 1180. La diagnostica accetta coppie distanti al massimo 15 secondi senza riutilizzare i riferimenti. Restituisce un valore solo se i decimi coincidono e il risultato è compreso fra 0 e 100 °C esclusi, filtro prudenziale della sola anteprima. I valori sono obiettivi, non temperature misurate. Controllare orari e qualità. Le 56 fasce sono raggruppate in sette giorni solo se complete. La corrispondenza con XMLV si verifica separatamente.
 
@@ -112,7 +112,7 @@ Per ogni lettura 1280 confrontare i byte 4–5 con 1800 e i byte 2–3 con i byt
 
 Il lettore controlla la revisione e usa solo letture in momenti liberi. Richiede scritture disabilitate, lista vuota, /etc/optoberry/wo1c.enabled presente e validation.until assente all’avvio. Il file /run/optoberry/wo1c.json è separato dai 51 canali. Gli obiettivi sono verificati ogni 45 secondi circa e scadono dopo 120 secondi. Il pannello mostra lo scarto fra mandata misurata e richiesta per campioni entro 15 secondi. Il programma viene acquisito al primo ciclo e poi giornalmente. Si accettano solo settimane complete con età massima di 25 ore.
 
-Il comando `python wo1c_discovery.py` genera tre configurazioni MQTT locali e non le pubblica. Il messaggio di stato esistente contiene il campo opzionale wo1c. Le entità richieste sono sensor.vitocal_mandata_richiesta, sensor.vitocal_ambiente_richiesto e sensor.vitocal_programma_ricircolo. Quest’ultima indica l’ora di acquisizione. Gli attributi da lun a dom contengono i byte originali (raw), le fasce indicative con codice di modalità (provisional) e gli indici dei blocchi dubbi (unresolved). Non dedurre lo stato della pompa dal programma.
+Il comando `python src/wo1c_discovery.py` genera tre configurazioni MQTT locali e non le pubblica. Il messaggio di stato esistente contiene il campo opzionale wo1c. Le entità richieste sono sensor.vitocal_mandata_richiesta, sensor.vitocal_ambiente_richiesto e sensor.vitocal_programma_ricircolo. Quest’ultima indica l’ora di acquisizione. Gli attributi da lun a dom contengono i byte originali (raw), le fasce indicative con codice di modalità (provisional) e gli indici dei blocchi dubbi (unresolved). Non dedurre lo stato della pompa dal programma.
 
 In riscaldamento i due obiettivi hanno superato 17 confronti ciascuno. Un disallineamento di un decimo di grado a compressore fermo durante un cambio di obiettivo suggerisce di scartare le coppie discordi. Le fasce sono state verificate a livello di byte. Mancano ancora prove durante produzione ACS e sbrinamento.
 

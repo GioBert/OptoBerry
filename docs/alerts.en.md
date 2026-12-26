@@ -19,6 +19,6 @@ The all profile adds four Discovery entities from alert on the existing state to
 - `sensor.vitocal_alert_it` provides the Italian description.
 - `sensor.vitocal_alert_codes` lists up to 20 positions or none.
 
-Availability requires the publisher, all three current blocks and telemetry within 45 seconds. Import the [optional persistent notification](examples/alert-notification.yaml) as a single automation after checking IDs. It retains the latest notification with its time. Consult live sensors for current state. To roll back, disable the automation and clear only the four alert Discovery configurations with empty retained payloads.
+Availability requires the publisher, all three current blocks and telemetry within 45 seconds. Import the [optional persistent notification](../examples/alert-notification.yaml) as a single automation after checking IDs. It retains the latest notification with its time. Consult live sensors for current state. To roll back, disable the automation and clear only the four alert Discovery configurations with empty retained payloads.
 
-To extend [alerts.py](alerts.py), match display text, controller variant, source block and both transitions. Test a synthetic sample and the same bit in a different block.
+To extend [alerts.py](../src/alerts.py), match display text, controller variant, source block and both transitions. Test a synthetic sample and the same bit in a different block.

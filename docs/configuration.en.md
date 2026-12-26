@@ -8,7 +8,7 @@ Open **Configuration**. Select the snapshot to export on the right, and another 
 
 ## Backup scope
 
-The [base catalog](catalog.json) includes twelve bilingual entries covering room and hot water targets, heating curve, flow limit, DHW hysteresis, two permission codes and the first circuit program. Permission codes do not indicate actual consumption. An address returning data does not establish that the accessory is fitted. Eleven settings have indicative defaults. Check them against the local display.
+The [base catalog](../src/catalog.json) includes twelve bilingual entries covering room and hot water targets, heating curve, flow limit, DHW hysteresis, two permission codes and the first circuit program. Permission codes do not indicate actual consumption. An address returning data does not establish that the accessory is fitted. Eleven settings have indicative defaults. Check them against the local display.
 
 * **JSON** includes all readings from the right snapshot, the catalog, units, version, Unix timestamps and raw hex. SHA-256 covers the UTF-8 bytes of `JSON.stringify(data)` before wrapping. It detects accidental corruption but does not authenticate the source.
 * **CSV** includes all comparison rows with semicolon delimiters. Import codes as text. Filters affect the view and printout only.
@@ -28,7 +28,7 @@ These independent references help interpret events and conversions. CU401B_S is 
 
 ## Installation and retention
 
-Use matching collector and [panel](diagnostics.en.md) releases. Run `python3 diagnostics.py --demo` and open `http://127.0.0.1:8787/configuration` for two synthetic samples. Before enabling real reads, verify the model, sizes and suitability of each entry. The optional profile targets WO1C 204D.
+Use matching collector and [panel](diagnostics.en.md) releases. Run `python3 src/diagnostics.py --demo` and open `http://127.0.0.1:8787/configuration` for two synthetic samples. Before enabling real reads, verify the model, sizes and suitability of each entry. The optional profile targets WO1C 204D.
 
 With `writes_enabled = false` and `allow = []`, create an empty root-owned `/etc/optoberry/survey.enabled` and restart the optoberry service. The identified reader reuses eight ordinary samples and reads the others between polls. Browsers cannot issue serial requests. The collector attempts a cycle every 24 hours from the previous start without replaying missed cycles. Check timestamps after interruptions. Only complete cycles appear. Rename the enable file while stopped to suspend sampling.
 

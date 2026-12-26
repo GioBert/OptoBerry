@@ -1,17 +1,21 @@
 # Contribuire · Contributing
 
-Descrivi modello, revisione, comportamento atteso e osservato. Usa dati sintetici. Evita numeri di serie, credenziali, indirizzi di rete, esportazioni e foto dell’impianto. Per una modifica concettuale aggiorna prima [le decisioni](principi.md) e la versione inglese. Aggiungi un test di regressione e aggiorna le guide. Mantieni la sola lettura come impostazione iniziale.
+Esegui i comandi dalla radice del progetto. I moduli sono in `src/`, il pannello in `panel/`, le prove in `tests/` e `wo1c/`, le unità in `systemd/`.
 
-Describe the model, revision, expected and actual behaviour. Supply synthetic examples only. Keep serial numbers, credentials, network details, exports and installation photos private. Record conceptual changes in both [decision logs](principles.en.md) first. Add regression tests and update both language versions. Preserve read-only defaults.
+Run commands from the project root. Find modules in `src/`, web assets in `panel/`, tests in `tests/` and `wo1c/`, and units in `systemd/`.
+
+Descrivi modello, revisione, comportamento atteso e osservato. Usa dati sintetici. Evita numeri di serie, credenziali, indirizzi di rete, esportazioni e foto dell’impianto. Per una modifica concettuale aggiorna prima [le decisioni](../docs/principi.md) e la versione inglese. Aggiungi un test di regressione e aggiorna le guide. Mantieni la sola lettura come impostazione iniziale.
+
+Describe the model, revision, expected and actual behaviour. Supply synthetic examples only. Keep serial numbers, credentials, network details, exports and installation photos private. Record conceptual changes in both [decision logs](../docs/principles.en.md) first. Add regression tests and update both language versions. Preserve read-only defaults.
 
 ## Test locali · Local tests
 
 Python 3.11+, aiohttp 3.x, Node.js 20+.
 
 ```sh
-python3 -B -m unittest discover
+python3 -B tests/run.py
 python3 -B wo1c/test_reference.py
-node test_configuration.cjs
+node tests/test_configuration.cjs
 node ci/test_schedule.cjs
 for script in panel/*.js; do node --check "$script"; done
 ```

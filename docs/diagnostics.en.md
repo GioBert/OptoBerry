@@ -4,17 +4,17 @@
 
 [Energy](energy.en.md) · DHW charging, tank temperature trends and estimated compressor electricity use.
 
-[OptoBerry](README.en.md) · [Italiano](diagnostics.md)
+[OptoBerry](../README.en.md) · [Italiano](diagnostics.md)
 
 The optional read-only page uses the existing collector. It works without MQTT, Home Assistant or Internet access. The WO1C 204D profile has 51 channels. Opening a page adds no requests to the heat pump.
 
 ## Access
 
-With the collector already installed on Debian with systemd, install the distribution package `python3-aiohttp`. Check that the source protocol matches the collector version. Run `sudo sh install-panel.sh` from the repository directory. This enables optoberry-panel.service and optoberry-history.socket. HTTP listens only on 127.0.0.1 port 8787.
+With the collector already installed on Debian with systemd, install the distribution package `python3-aiohttp`. Check that the source protocol matches the collector version. Run `sudo sh scripts/install-panel.sh` from the repository directory. This enables optoberry-panel.service and optoberry-history.socket. HTTP listens only on 127.0.0.1 port 8787.
 
 On your computer run `ssh -N -L 127.0.0.1:8788:127.0.0.1:8787 user@host` with your authorised account and host. Verify the host key before accepting it. Open [the local page](http://127.0.0.1:8788/). Stop forwarding with Ctrl+C. Use the same approach on a VPN. Anyone able to access the local port can see the data. Keep it off public networks.
 
-For a separate demonstration, use Python 3.11 or later with aiohttp 3.x, run `python diagnostics.py --demo` from the source directory and open http://127.0.0.1:8787/. The DEMO badge identifies synthetic data.
+For a separate demonstration, use Python 3.11 or later with aiohttp 3.x, run `python src/diagnostics.py --demo` from the source directory and open http://127.0.0.1:8787/. The DEMO badge identifies synthetic data.
 
 For links from another site, use `/open` behind an authenticated HTTPS proxy. Only an explicit top-level GET navigation without a query can fetch the static page at this path. The source of the click is not verified. Fetch metadata does not replace authentication. Bookmark the root URL. Cross-site requests to the APIs remain blocked.
 
@@ -35,10 +35,10 @@ Check the services with `systemctl status optoberry-panel optoberry-history.sock
 
 Open the [local demo](http://127.0.0.1:8787/configuration#vitotronic) and explore Heating, Hot water, System and Information. The experimental Vitotronic display simulator is available only in the demo. The demo simulates schedules. The public base profile has 12 parameters. Some fields require additional snapshots. Circulation uses a separate reading.
 
-Use this [synthetic example](examples/display-reference.example.json) to record your own display. Enter the ISO date, five flow temperatures at +20, +10, 0, −10 and −20 °C outdoors, slope, offset and room target. Optional Monday entries contain start and end in minutes from midnight and the phase code. Omit unknown periods. Keep your completed file outside Git and readable by the panel service. Anyone with panel access can see these values.
+Use this [synthetic example](../examples/display-reference.example.json) to record your own display. Enter the ISO date, five flow temperatures at +20, +10, 0, −10 and −20 °C outdoors, slope, offset and room target. Optional Monday entries contain start and end in minutes from midnight and the phase code. Omit unknown periods. Keep your completed file outside Git and readable by the panel service. Anyone with panel access can see these values.
 
 Configuration shows daily settings alongside current readings. Selecting a different snapshot only affects archive values. Open Compare and registers (/configuration#registers) for original bytes, comparisons and exports. Overlapping periods use separate lanes. Monday labels require matching observations. Controller commands are excluded.
 
-The optional local /etc/optoberry/display-reference.json contains dated observations only. No curve is estimated when absent. Never distribute private readings. Demo data is synthetic. To roll back, restore diagnostics.py, panel/configuration.html, panel/configuration.js, panel/configuration.css and panel/alerts.js from the same previous release. No database migration.
+The optional local /etc/optoberry/display-reference.json contains dated observations only. No curve is estimated when absent. Never distribute private readings. Demo data is synthetic. To roll back, restore src/diagnostics.py, panel/configuration.html, panel/configuration.js, panel/configuration.css and panel/alerts.js from the same previous release. No database migration.
 
 In Plant select Live or Partial data to check availability and stale readings. Controller alerts remain separate.

@@ -1,6 +1,6 @@
 # Install on a new Raspberry Pi
 
-[Italiano](quickstart.md) · [Home](README.en.md)
+[Italiano](quickstart.md) · [Home](../README.en.md)
 
 ## 1. Check hardware
 
@@ -10,7 +10,7 @@ Run from the extracted source directory on the Pi. The installer uses apt, creat
 
 ```sh
 ls -l /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
-sudo bash install.sh
+sudo bash scripts/install.sh
 sudo systemctl status optoberry
 sudo python3 -B /opt/optoberry/current/optoberry.py status
 ```
@@ -20,7 +20,7 @@ sudo python3 -B /opt/optoberry/current/optoberry.py status
 Confirm 51 channels. If the reader fails, inspect `sudo journalctl -u optoberry -n 25` locally. Check cable, controller ID and free space. On the Pi run the first line. Run the second on your computer with the correct SSH account and host.
 
 ```sh
-sudo sh install-panel.sh
+sudo sh scripts/install-panel.sh
 ssh -N -L 127.0.0.1:8788:127.0.0.1:8787 user@host
 ```
 
@@ -36,11 +36,11 @@ sudo touch /etc/optoberry/survey.enabled
 sudo systemctl restart optoberry
 ```
 
-For rollback on this new setup, rename only the flags you added and restart the reader. See [WO1C](wo1c/README.en.md) and [Energy](energy.en.md) for the optional balance timer.
+For rollback on this new setup, rename only the flags you added and restart the reader. See [WO1C](../wo1c/README.en.md) and [Energy](energy.en.md) for the optional balance timer.
 
 ## 4. Optional MQTT and Home Assistant
 
-One installation per broker. Use a TLS broker on 8883, account optoberry, access restricted to publishing state and availability. Prepare three private files outside the repository. Copy [the example](examples/mqtt.env.example) to ~/mqtt.env with your broker DNS name, put the CA certificate in ~/mqtt.crt and the password alone in ~/mqtt.pass without a trailing newline. Protect them with mode 600. Use a new configuration only.
+One installation per broker. Use a TLS broker on 8883, account optoberry, access restricted to publishing state and availability. Prepare three private files outside the repository. Copy [the example](../examples/mqtt.env.example) to ~/mqtt.env with your broker DNS name, put the CA certificate in ~/mqtt.crt and the password alone in ~/mqtt.pass without a trailing newline. Protect them with mode 600. Use a new configuration only.
 
 ```sh
 sudo apt-get install python3-venv
@@ -48,16 +48,16 @@ sudo python3 -m venv /opt/optoberry/mqtt-venv
 sudo /opt/optoberry/mqtt-venv/bin/pip install paho-mqtt==2.1.0
 sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin optoberry-mqtt
 sudo install -m 600 ~/mqtt.env ~/mqtt.crt ~/mqtt.pass /etc/optoberry/
-python3 -B mqtt_examples.py channels > ~/channels.json
+python3 -B src/mqtt_examples.py channels > ~/channels.json
 sudo install -m 644 ~/channels.json /etc/optoberry/
-sudo install -m 644 optoberry-mqtt.service /etc/systemd/system/
+sudo install -m 644 systemd/optoberry-mqtt.service /etc/systemd/system/
 sudo mkdir -p /etc/systemd/system/optoberry-mqtt.service.d
 printf '%s\n' '[Service]' 'ExecStart=' 'ExecStart=/opt/optoberry/mqtt-venv/bin/python -B /opt/optoberry/current/publisher.py' | sudo tee /etc/systemd/system/optoberry-mqtt.service.d/python.conf
 sudo systemctl daemon-reload
 sudo systemctl enable --now optoberry-mqtt
 sudo systemctl status optoberry-mqtt
-python3 -B mqtt_examples.py base > ~/discovery-base.json
-python3 -B mqtt_examples.py all > ~/discovery-all.json
+python3 -B src/mqtt_examples.py base > ~/discovery-base.json
+python3 -B src/mqtt_examples.py all > ~/discovery-all.json
 ```
 
 Choose **one** JSON file. Base provides 23 sensors. All provides 44 with the WO1C extension. The generator is offline. Verify MQTT Discovery is enabled in Home Assistant and the prefix is homeassistant. Check IDs before publishing. Using a separate authorized MQTT client, publish each object's value as JSON to its key (topic), retained, QoS 1. Never publish the whole file to a single topic. State on optoberry/v1/state is transient. Availability on optoberry/v1/availability is retained. Verify readings and timestamps. To withdraw, stop and disable optoberry-mqtt and send an empty retained payload only to the Discovery topics you created.

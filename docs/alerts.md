@@ -28,6 +28,6 @@ Il profilo all aggiunge quattro entità al topic di stato esistente, sotto alert
 - `sensor.vitocal_alert_it` contiene la descrizione italiana.
 - `sensor.vitocal_alert_codes` riporta fino a 20 posizioni oppure none.
 
-Disponibilità legata al pubblicatore, ai tre blocchi e alla ricezione entro 45 secondi. [Automazione facoltativa](examples/alert-notification.yaml) per una notifica persistente in Home Assistant. Importala come singola automazione dopo aver verificato gli ID. Conserva l'ultima segnalazione con l'ora di notifica. Per lo stato attuale consulta il sensore. Per rimuoverla disattiva l'automazione ed elimina solo le quattro configurazioni Discovery degli avvisi con payload vuoto e retain.
+Disponibilità legata al pubblicatore, ai tre blocchi e alla ricezione entro 45 secondi. [Automazione facoltativa](../examples/alert-notification.yaml) per una notifica persistente in Home Assistant. Importala come singola automazione dopo aver verificato gli ID. Conserva l'ultima segnalazione con l'ora di notifica. Per lo stato attuale consulta il sensore. Per rimuoverla disattiva l'automazione ed elimina solo le quattro configurazioni Discovery degli avvisi con payload vuoto e retain.
 
-Per estendere il dizionario in [alerts.py](alerts.py) confronta display, variante, blocco e istanti di comparsa e cessazione. Aggiungi un test sintetico per il bit e per lo stesso bit in un altro blocco.
+Per estendere il dizionario in [alerts.py](../src/alerts.py) confronta display, variante, blocco e istanti di comparsa e cessazione. Aggiungi un test sintetico per il bit e per lo stesso bit in un altro blocco.

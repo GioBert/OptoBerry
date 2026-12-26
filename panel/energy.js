@@ -103,7 +103,13 @@ function accounting(b){
  $('sum').textContent=tr('Compressore · |Compressor · ')+kwh(b.electric_kwh)+' kWh · '+tr('Copertura elettrica |Electrical coverage ')+num(b.coverage,2)+'%';
 }
 function render(){
- document.documentElement.lang=en?'en':'it';$('lang').textContent=en?'IT':'EN';
+ document.documentElement.lang=en?'en':'it';
+ const brandLink=document.querySelector('a.brand');
+ if(brandLink){
+  brandLink.title=en?'OptoBerry on GitHub (new tab)':'OptoBerry su GitHub (nuova scheda)';
+  brandLink.setAttribute('aria-label',brandLink.title);
+ }
+$('lang').textContent=en?'IT':'EN';
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
  document.title='OptoBerry · '+tr('Energia|Energy');
  if(!data)return;

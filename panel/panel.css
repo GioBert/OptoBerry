@@ -7,7 +7,7 @@ header{background:white;border-bottom:1px solid var(--line)}
 .bar,.row,.tools,.heading,nav,.brand,.sink,#ranges{display:flex;align-items:center}
 .bar,.row,.heading{justify-content:space-between;gap:14px;flex-wrap:wrap}
 .bar{min-height:72px}
-.brand{font-size:23px;letter-spacing:-1px;gap:9px}
+.brand{font-weight:700;color:inherit;text-decoration:none;font-size:23px;letter-spacing:-1px;gap:9px}
 .brand svg{color:var(--accent)}
 nav{gap:18px}
 /* Keep the navigation visible when opening a section from another page. */
@@ -353,3 +353,5 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0}nav a{justify-content
 #flowGap{display:block}
 #plant #original .metrics{grid-template-columns:repeat(4,1fr)}
 @media(max-width:760px){#plant #original .metrics{grid-template-columns:repeat(2,1fr)}}
+
+.brand:hover,.brand:focus-visible{text-decoration:underline;text-underline-offset:4px}

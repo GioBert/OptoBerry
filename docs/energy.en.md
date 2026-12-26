@@ -23,10 +23,10 @@ The ratio compares indicated heat and compressor electricity on matching interva
 Install the updated panel and publisher, check local time zone and run the following as root from this directory. The daily worker uses read-only SQLite and a rebuildable RAM checkpoint. Optional objects `balance` and `balance_previous` on `optoberry/v1/state` contain today and yesterday, refreshed about once a minute. The original 23 fields work independently.
 
 ```sh
-install -m 644 optoberry-balance.service optoberry-balance.timer /etc/systemd/system/
+install -m 644 systemd/optoberry-balance.service systemd/optoberry-balance.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now optoberry-balance.timer
-python3 -B -m unittest test_energy test_balance
+python3 -B tests/run.py
 ```
 
 ## Chart
@@ -46,4 +46,4 @@ Expand a row for observed boundaries, minimum temperature, peak power and metere
 
 ## Installation and tests
 
-Use [install-panel.sh](install-panel.sh) to install the page, service and history reader together. The page uses only `GET /energy.json?hours=24` or `hours=6` through the protected diagnostics endpoints. The history worker opens SQLite read-only. No extra serial requests or new dependencies. Run `python3 diagnostics.py --demo` and open `/energy` for synthetic data. Run `python3 -m unittest test_energy` from the repository directory.
+Use [install-panel.sh](../scripts/install-panel.sh) to install the page, service and history reader together. The page uses only `GET /energy.json?hours=24` or `hours=6` through the protected diagnostics endpoints. The history worker opens SQLite read-only. No extra serial requests or new dependencies. Run `python3 src/diagnostics.py --demo` and open `/energy` for synthetic data. Run `python3 -B tests/run.py` from the repository directory.
