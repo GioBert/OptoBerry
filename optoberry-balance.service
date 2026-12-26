@@ -1,0 +1,26 @@
+[Unit]
+Description=OptoBerry daily energy estimates
+After=optoberry.service
+ConditionPathExists=/var/lib/optoberry/data.sqlite
+
+[Service]
+Type=oneshot
+User=optoberry
+Group=optoberry
+RuntimeDirectory=optoberry-balance
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=yes
+UMask=0027
+ExecStart=/usr/bin/python3 -B /opt/optoberry/panel/day_balance.py
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=48M
+TimeoutStartSec=50
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+InaccessiblePaths=-/etc/optoberry
+RestrictAddressFamilies=AF_UNIX

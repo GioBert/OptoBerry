@@ -1,0 +1,20 @@
+name: OptoBerry
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          node test_configuration.cjs
+          node ci/test_schedule.cjs
+          for script in panel/*.js; do node --check "$script"; done
+      - name: Debian 12 clean installation and isolated MQTT test
+        run: |
+          docker build -t optoberry-test - < ci/Dockerfile
+          docker run --rm -v "$PWD:/src:ro" -w /src optoberry-test bash ci/debian.sh

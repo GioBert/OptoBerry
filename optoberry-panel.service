@@ -1,0 +1,26 @@
+[Unit]
+Description=OptoBerry local diagnostics
+After=optoberry.service
+Wants=optoberry-history.socket
+
+[Service]
+User=optoberry-panel
+SupplementaryGroups=optoberry
+ExecStart=/usr/bin/python3 -B /opt/optoberry/panel/diagnostics.py
+Restart=on-failure
+RestartSec=10
+MemoryMax=64M
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

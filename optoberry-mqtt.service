@@ -1,0 +1,27 @@
+[Unit]
+Description=OptoBerry MQTT telemetry
+After=network.target optoberry.service
+
+[Service]
+User=optoberry-mqtt
+Group=optoberry-mqtt
+SupplementaryGroups=optoberry
+EnvironmentFile=/etc/optoberry/mqtt.env
+LoadCredential=password:/etc/optoberry/mqtt.pass
+LoadCredential=ca:/etc/optoberry/mqtt.crt
+ExecStart=/usr/bin/python3 -B /opt/optoberry/current/publisher.py
+Restart=always
+RestartSec=12
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+InaccessiblePaths=/var/lib/optoberry
+CapabilityBoundingSet=
+[Install]
+WantedBy=multi-user.target

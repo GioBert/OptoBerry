@@ -1,0 +1,67 @@
+address;profile;bytes;interval_s;conversion;unit;it;en
+0x0480;base;1;5;uint;;Comando compressore;Compressor command
+0x1A54;base;1;5;uint;Hz;Frequenza compressore da verificare;Compressor frequency unconfirmed
+0x16A4;base;4;5;uint;W;Potenza elettrica del compressore;Compressor electrical input
+0x16A0;base;4;5;uint;W;Potenza termica anche in ACS;Thermal output including DHW
+0x16A1;base;4;5;uint;W;Secondo canale termico da verificare;Unconfirmed second thermal channel
+0x0105;base;2;10;i16/10;°C;Mandata secondario;Secondary flow
+0x0106;base;2;10;i16/10;°C;Ritorno secondario;Secondary return
+0x010D;base;2;10;i16/10;°C;Sonda acqua sanitaria;DHW probe
+0x0484;base;1;10;uint;;Comando pompa secondaria;Secondary pump command
+0x048D;base;1;10;uint;;Comando pompa circuito 1;Circuit 1 pump command
+0x0490;base;1;10;uint;;Comando ricircolo;Circulation command
+0x0494;base;1;10;uint;;Selezione riscaldamento o ACS;Heating or DHW selection
+0x0488;base;1;10;uint;;Comando elettrico stadio 1;Electric stage 1 command
+0x0489;base;1;10;uint;;Comando elettrico stadio 2;Electric stage 2 command
+0x04C6;base;1;10;uint;;Indizio di sbrinamento da correlare;Indirect defrost indication
+0xB410;base;3;15;i16/10 + status[2];bar;Pressione aspirazione;Suction pressure
+0xB411;base;3;15;i16/10 + status[2];bar;Alta pressione frigorifera;Refrigerant high pressure
+0x0E10;base;3;15;i16/10 + status[2];°C;Evaporazione;Evaporation
+0x0E12;base;3;15;i16/10 + status[2];°C;Condensazione;Condensation
+0x0E1B;base;3;15;i16/10 + status[2];°C;Gas caldo;Hot gas
+0x011E;base;2;15;i16/10;°C;Aspirazione;Suction
+0x0101;base;2;30;i16/10;°C;Temperatura esterna;Outdoor temperature
+0x010B;base;2;30;i16/10;°C;Temperatura accumulo;Buffer temperature
+0x0700;base;32;30;raw;;Segnali impianto;System signals
+0x0704;base;32;30;raw;;Segnali compressore 1;Compressor 1 signals
+0x0708;base;32;30;raw;;Altri segnali compressore;Additional compressor signals
+0x0710;base;9;30;raw;;Ultimo evento memorizzato;Last stored event
+0x04C1;base;1;30;uint;;Possibile protezione antigelo;Possible frost protection
+0x6000;base;2;60;i16/10;°C;Obiettivo ACS;DHW target
+0x600C;base;2;60;i16/10;°C;Secondo obiettivo ACS;Second DHW target
+0x2000;base;2;60;i16/10;°C;Obiettivo ambiente normale;Normal room target
+0x2001;base;2;60;i16/10;°C;Obiettivo ambiente ridotto;Reduced room target
+0xB000;base;1;60;uint;;Programma circuito 1 da verificare;Circuit 1 programme unconfirmed
+0x7902;base;1;60;uint;;Consenso integrazione riscaldamento;Heating backup permission
+0x6015;base;1;60;uint;;Consenso integrazione ACS;DHW backup permission
+0x08E0;base;8;60;raw;;Orologio della regolazione;Controller clock
+0x2007;base;2;60;i16/10;;Pendenza curva climatica;Heating curve slope
+0x0500;base;4;300;uint;;Avviamenti compressore;Compressor starts
+0x0580;base;4;300;uint/3600;h;Ore compressore;Compressor hours
+0x0584;base;4;300;uint/3600;h;Ore pompa secondaria;Secondary pump hours
+0x0588;base;4;300;uint/3600;h;Ore elettrico stadio 1;Electric stage 1 hours
+0x0589;base;4;300;uint/3600;h;Ore elettrico stadio 2;Electric stage 2 hours
+0x0590;base;4;300;uint/3600;h;Ore ricircolo;Circulation hours
+0x163F;base;1;300;uint;;Fattore energia;Energy factor
+0x1640;base;4;300;uint*163F/10;kWh;Calore riscaldamento stimato;Estimated space heat
+0x1650;base;4;300;uint*163F/10;kWh;Calore ACS stimato;Estimated DHW heat
+0x1660;base;4;300;uint*163F/10;kWh;Elettricità riscaldamento stimata;Estimated heating electricity
+0x1670;base;4;300;uint*163F/10;kWh;Elettricità ACS stimata;Estimated DHW electricity
+0x1680;base;1;300;uint/10;;Indice JAZ complessivo;Overall JAZ index
+0x1681;base;1;300;uint/10;;Indice JAZ riscaldamento;Heating JAZ index
+0x1682;base;1;300;uint/10;;Indice JAZ sanitario;DHW JAZ index
+0x1280;WO1C;8;45;i16[2:4]/10 + i16[4:6]/10;°C;Obiettivi ambiente e mandata;Room and flow targets
+0x1800;WO1C;2;45;i16/10;°C;Riscontro mandata richiesta;Flow target cross-check
+0x1180;WO1C;10;45;u8[2] + i16[4:6]/10;code + °C;Richiesta e obiettivo ambiente;Heating demand and room target
+0x1185;WO1C;10;45;u8[2] + i16[4:6]/10;code + °C;Richiesta e obiettivo ACS;DHW demand and target
+0x03C1;WO1C;1;45;uint;code;Codice flussostato;Flow switch code
+0x160D;WO1C;3;90;i16/10 if status[2] == 0;°C;Media esterna;Mean outdoor temperature
+0x01C3;WO1C;3;45;i16/10 if status[2] == 0;°C;Mandata primaria;Primary flow
+0xB404;WO1C;3;45;i16/10 if status[2] == 0;°C;Refrigerante liquido;Liquid refrigerant
+0xB434;WO1C;3;45;i16/10 if status[2] == 0;K;Surriscaldamento effettivo;Actual superheat
+0xB40B;WO1C;3;45;i16/10 if status[2] == 0;K;Surriscaldamento nominale;Target superheat
+0x1620;WO1C;2;21600;i16;h;Ore classe di carico 1;Load class 1 hours
+0x1622;WO1C;2;21600;i16;h;Ore classe di carico 2;Load class 2 hours
+0x1624;WO1C;2;21600;i16;h;Ore classe di carico 3;Load class 3 hours
+0x1626;WO1C;2;21600;i16;h;Ore classe di carico 4;Load class 4 hours
+0x1628;WO1C;2;21600;i16;h;Ore classe di carico 5;Load class 5 hours

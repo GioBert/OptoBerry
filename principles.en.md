@@ -1,0 +1,69 @@
+# OptoBerry principles and decision log
+
+OptoBerry connects domestic heating and home automation. Residents should understand what is happening. Technicians should be able to trace every reading to its source. These principles apply to the panel, data, MQTT, Home Assistant, examples and documentation. [Italian decision log](principi.md).
+
+## Record the decision before changing the implementation
+
+Before changing data semantics, navigation, calculations or integration behavior, review the current decision and add an entry. A fix restoring agreed behavior needs a regression test. Record the ID, date, status, audience and problem, choice and rationale, alternatives, consequences and limits, sources, superseded decisions, examples and expected tests. Specify impacts on users, automation, history and translations. Distinguish proposals from accepted requirements and identify open questions.
+
+Then prepare synthetic examples and tests, implement a preview, check the acceptance criteria and update both language versions. Record actual results, version and rollback separately. Preserve superseded decisions and link to replacements. A preview is separate from deployment approval.
+
+## OB-001 · 26 December 2026 · Accepted principle
+
+Selecting between two plant views required prior knowledge. Use one default view with plain labels and relevant values, short component explanations on selection and expandable technical details. This replaces the dual entry design for future versions. The 0.4.2 documentation remains valid for that release.
+
+Plant explains where heat goes. Trends show changes over time. Messages identify what needs checking. Energy explains electricity use. Configuration shows targets and differences. System shows data freshness. Keep diagrams, codes, scales, quality, timestamps and sources accessible on demand.
+
+Distinguish measurements from targets, kW from kWh, estimates from measurements and commands from physical confirmation. Keep important uncertainty visible. Missing or stale readings cannot imply zero. A relay cannot establish flow. Preserve MQTT and Home Assistant IDs and document migrations in advance. Keep the interface read-only and simulations clearly separate.
+
+Verify desktop, mobile, both languages, keyboard use and lost communication. Users should identify heating demand and distinguish targets from readings without opening technical details. Registers must remain reachable through components. Color alone must never convey essential information.
+
+Source · User feedback on the 0.5.0 preview and request for project-wide guidance.
+
+## OB-002 · 26 December 2026 · Accepted in 0.5.0
+
+Apply OB-001 to Energy and Configuration. Leading with a register table assumes specialist knowledge. Lead with totals, period and coverage, then offer the calculation method. Separate target temperatures, weekly schedules and comparisons against a named reference. Use simulated examples in the preview. Protocol, IDs and history remain unchanged.
+
+Acceptance checks cover a coherent 6/24-hour comparison, visible gaps, tank temperature and charge selection, reference changes, filtering and read-only exports. Check all six sections, both languages, 320 px layouts and automatic footer year changes.
+
+Sources · User request, energy simulator and generic configuration catalog. Review before deployment remains open.
+
+## OB-003 · 26 December 2026 · Released in 0.5.0
+
+Apply OB-002 to real data. Keep current status, archived snapshots and estimates separate. Only heating and hot water schedules belong to configuration snapshots. Display the latest valid circulation week with its own timestamp, since attaching it to older snapshots would misrepresent them. Retain uncertain codes in details. Do not infer current faults from historical messages. Preserve routes, exports, history, acquisition services and HA identifiers.
+
+Check events, settings.json and both energy windows, missing and stale readings, languages, keyboard, phone and desktop layouts, service continuity and rollback readiness. Source · user request after preview review and inspection of panel data sources.
+
+## OB-004 · 26 December 2026
+
+Heating difference. A tank charge can make comparison with the floor target misleading. Show the difference only during likely heating with readings within 15 seconds. Keep the underlying value in details and MQTT. Check that the summary hides the difference during charging, standby, defrost and data loss.
+
+## OB-005 · 0.5.1 · Release candidate
+
+A schedule permits circulation. Command 0490 remains separate. For WO1C 204D, comparing event 7543 with commissioning reports confirmed one period for 00C003, two 000002 and five 000000 slots in this exact order. Match the entire day only. Retain all bytes and flag other ambiguous patterns instead of treating 000002 as universally empty. Test exact and altered sequences, incomplete data, normal times and consistency across both views and MQTT. Only the matching pattern removes indices 2 and 3 from unresolved. IDs, history and write behaviour stay unchanged.
+
+The first package supports one system per broker, offline Discovery generation and read-only initial installation. Check clean installation, simulated sensors and exclusion of private material. Owner review precedes publication.
+
+## OB-006 · Alerts · 26 December 2026 · Approved for development
+
+Residents need to see alerts across pages. Use a short banner, expandable details, 24-hour timeline and additive MQTT entities with common semantics. Distinguish information, attention, warning and documented lockout. AA evidence on 204D comes from the WO1C display, system block and stored code. Never infer a live fault from history or a repair from zero bits. Acknowledgement and recovery need separate evidence. Preserve IDs. Test AA, simultaneous and unknown messages, gaps, stale data, translations and desktop/mobile accessibility.
+
+## OB-007 · Vitotronic controls · 26 December 2026 · Preview
+
+For residents familiar with the WO1C display, add a bilingual view alongside the original register comparison using the same snapshot (5817955 IT, 11/2023, pp. 26–34, 39–43, 87–94). Separate daily readings, independent circulation and optional dated display evidence. Slope alone cannot reproduce a controller curve. Plot observed points only. No commands, MQTT or history changes. Test language and snapshot changes, missing data, overlapping slots, technical view and phone layout. Day order and unseen phase meanings remain provisional.
+
+## OB-008 · 26 December 2026 · Reading status
+
+Keep data quality in the Live slot so a missing reading cannot move controls under the pointer. On activation show the count, timestamp and missing or stale channels. Distinguish unavailable alert data from active alarms, which retain the OB-006 banner. Avoid both a variable row and an automatic overlay. Check stable coordinates on loss, expiry and recovery, keyboard, phone, IT/EN and AA. No changes to thresholds, MQTT, history or the reader.
+
+## OB-009 · Vitotronic display · Phase 3 preview
+
+Users can explore familiar WO1C paths in the Configuration demo. A dialog with touch rows and local keys preserves the return position and distinguishes targets, states and schedules. Pixel matching and remote operation are out of scope. Identify synthetic data, provide sources on demand and mark unfinished items under OB-001. No reader, history, identifier or MQTT changes. Test keys, touch, periods, production isolation, return paths and IT/EN on desktop and phone. Live integration requires phase 4. Functional reference WO1C user guide 5817955, standard and extended menus.
+
+## OB-010 · Sharing technical knowledge
+
+Publish all redistributable technical knowledge, including dictionaries, addresses, registers, conversions, tables, reproducible findings and limitations. Distinguish observations from hypotheses and explain ambiguity. Record the reason for technical exclusions and offer local reconstruction tools when possible.
+
+Credit reference projects. For manuals give the manufacturer, title, document number, edition and pages where available. Prefer manufacturer links. Check provenance and rights before distributing third-party text, data or code. Citation alone does not grant permission.
+
+Keep personal and household data, raw records, exports, credentials, images of the owner’s installation and devices, and copies or scans of manufacturer documentation out of Git and public packages. Use original illustrations and screenshots with synthetic data only. Review every file, metadata and the final archive with the owner before publication.

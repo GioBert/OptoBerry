@@ -1,0 +1,134 @@
+{
+ "2000": {
+  "name": "Temperatura ambiente normale|Normal room target",
+  "size": 2,
+  "scale": 10,
+  "unit": "°C",
+  "factory": 20,
+  "source": "M1 p. 105",
+  "grade": "B",
+  "help": "Durante il riscaldamento normale la regolazione usa questo obiettivo per calcolare la mandata. La temperatura reale può essere diversa.|Room target used to calculate flow temperature in normal heating. Actual room temperature may differ.",
+  "primary": true
+ },
+ "2001": {
+  "name": "Temperatura ambiente ridotta|Reduced room target",
+  "size": 2,
+  "scale": 10,
+  "unit": "°C",
+  "factory": 16,
+  "source": "M1 p. 105",
+  "grade": "B",
+  "help": "Obiettivo usato nelle fasce ridotte. Controlla il programma orario prima di interpretarlo.|Room target during reduced periods. Check the schedule first.",
+  "primary": true
+ },
+ "2006": {
+  "name": "Livello curva climatica|Heating curve level",
+  "size": 2,
+  "scale": 10,
+  "unit": "K",
+  "factory": 0,
+  "source": "M1 p. 105",
+  "grade": "B",
+  "help": "Sposta la curva verso temperature di mandata più alte o più basse a parità di temperatura esterna.|Shifts the heating curve up or down for a given outdoor temperature.",
+  "primary": true
+ },
+ "2007": {
+  "name": "Pendenza curva climatica|Heating curve slope",
+  "size": 2,
+  "scale": 10,
+  "unit": "",
+  "factory": 0.6,
+  "source": "M1 p. 105",
+  "grade": "B",
+  "help": "Determina quanto aumenta la temperatura di mandata quando fuori fa più freddo.|Determines how much the flow target increases as outdoor temperature falls.",
+  "primary": true
+ },
+ "6000": {
+  "name": "Temperatura ACS|DHW target",
+  "size": 2,
+  "scale": 10,
+  "unit": "°C",
+  "factory": 50,
+  "source": "M1 p. 103",
+  "grade": "B",
+  "help": "Obiettivo ordinario del bollitore. Confrontalo con la temperatura misurata e lo stato della fascia ACS.|Regular cylinder target. Compare with measured temperature and the active DHW period.",
+  "primary": true
+ },
+ "6007": {
+  "name": "Isteresi ACS · pompa di calore|DHW hysteresis · heat pump",
+  "size": 2,
+  "scale": 10,
+  "unit": "K",
+  "factory": 5,
+  "source": "M1 p. 103",
+  "grade": "B",
+  "help": "Scarto rispetto all’obiettivo sanitario che concorre alla richiesta di calore dalla sorgente indicata.|Gap from the DHW target used in requesting heat from this source.",
+  "primary": true
+ },
+ "6008": {
+  "name": "Isteresi ACS · integrazione|DHW hysteresis · backup",
+  "size": 2,
+  "scale": 10,
+  "unit": "K",
+  "factory": 10,
+  "source": "M1 p. 103",
+  "grade": "B",
+  "help": "Scarto rispetto all’obiettivo sanitario che concorre alla richiesta di calore dalla sorgente indicata.|Gap from the DHW target used in requesting heat from this source.",
+  "primary": true
+ },
+ "6015": {
+  "name": "Consenso elettrico ACS|DHW electric permission",
+  "size": 1,
+  "scale": 1,
+  "unit": "",
+  "factory": 1,
+  "source": "M1 p. 103",
+  "grade": "B",
+  "help": "Autorizza una fonte di calore aggiuntiva per il bollitore. Per verificarne l’uso osserva le uscite.|Permits additional cylinder heating. Check outputs to see actual operation.",
+  "primary": true
+ },
+ "7902": {
+  "name": "Consenso elettrico riscaldamento|Heating electric permission",
+  "size": 1,
+  "scale": 1,
+  "unit": "",
+  "factory": 0,
+  "source": "M1 p. 104",
+  "grade": "B",
+  "help": "Definisce se o a quali condizioni è ammesso il supporto elettrico. Non misura l’assorbimento.|Electric backup policy. Check live power separately.",
+  "primary": true
+ },
+ "600C": {
+  "name": "Seconda temperatura ACS|Second DHW target",
+  "size": 2,
+  "scale": 10,
+  "unit": "°C",
+  "factory": 60,
+  "source": "M1 p. 103",
+  "grade": "B",
+  "help": "Secondo obiettivo del bollitore, usato solo nei programmi che lo richiedono.|Second cylinder target for periods that request it.",
+  "primary": true
+ },
+ "200E": {
+  "name": "Limite mandata circuito 1|Circuit 1 flow limit",
+  "size": 2,
+  "scale": 10,
+  "unit": "°C",
+  "factory": 40,
+  "source": "M1 p. 105",
+  "grade": "B",
+  "help": "Limita la temperatura di mandata richiesta dal circuito. La lettura non indica la temperatura effettiva.|Caps the flow temperature requested by this circuit. Actual flow may differ.",
+  "primary": true
+ },
+ "B000": {
+  "name": "Programma circuito 1|Circuit 1 program",
+  "size": 1,
+  "scale": 1,
+  "unit": "",
+  "factory": null,
+  "source": "Vitogate 204D p. 7",
+  "grade": "B",
+  "help": "Indica il programma selezionato. Il numero da solo non dice se il compressore è acceso.|Selected program. Its code does not indicate whether the compressor is running.",
+  "primary": true
+ }
+}

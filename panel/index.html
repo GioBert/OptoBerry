@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="it"><head><link rel="icon" href="/mark.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OptoBerry · Vitocal</title><link rel="stylesheet" href="/panel.css"><script defer src="/schedule.js"></script><script defer src="/panel.js"></script><link rel="stylesheet" href="/alerts.css"><script defer src="/alerts.js"></script></head>
+<body>
+<header><div class="wrap bar">
+<strong class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true"><g fill="currentColor"><circle cx="10" cy="17" r="7"/><circle cx="26" cy="17" r="7"/><circle cx="18" cy="29" r="6"/><path d="M17 10Q5 10 7 0Q17 0 17 10M19 10Q19 0 30 1Q29 10 19 10"/></g></svg>OptoBerry</strong>
+<nav><a href="#plant" data-i="plant"></a><a href="#trend" data-i="trend"></a><a href="#events" data-i="events"></a><a href="/energy" data-i="energy"></a><a href="/configuration" data-i="config"></a><a href="#system" data-i="system"></a></nav>
+<div class="tools"><span id="demo" hidden>DEMO</span><button id="lang">EN</button></div></div></header>
+<main class="wrap">
+<div id="notice" role="status" hidden></div>
+<div class="heading"><div><div class="eyebrow">Vitocal 200-S</div><h1 id="title"></h1></div>
+<div class="tools"><button id="live" aria-haspopup="dialog" aria-controls="qualityBox"><span id="qualityState" role="status"></span><span id="qualityTime"></span></button><button id="tech" aria-pressed="false" data-i="tech"></button></div></div>
+<dialog id="qualityBox" aria-labelledby="qualityTitle">
+<form method="dialog"><button aria-label="Chiudi / Close">×</button></form>
+<h2 id="qualityTitle" data-it="Stato delle misure|Reading status"></h2>
+<p id="qualitySummary"></p><p id="alert" hidden></p>
+<p id="qualityNotice" hidden></p><ul id="qualityList"></ul>
+</dialog>
+<section id="plant"><article class="card hero">
+<div class="statusline"><h2 id="situation" aria-live="polite"></h2><button data-key="0101" class="outside"><span data-it="Esterno|Outside"></span> <b data-v="0101"></b></button></div>
+<div class="board">
+<svg class="paths" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true">
+<path d="M170 160H330Q350 160 350 140V100Q350 80 370 80H860" class="hot"/>
+<path d="M170 160H330Q350 160 350 180V220Q350 240 370 240H860" class="tap"/>
+<circle cx="350" cy="160" r="6"/></svg>
+<button class="machine5" data-key="0480"><svg viewBox="0 0 184 118" aria-hidden="true">
+<rect x="17" y="97" width="21" height="13" rx="3" fill="#466467"/><rect x="145" y="97" width="21" height="13" rx="3" fill="#466467"/>
+<path d="M5 15L19 5H171L179 13V95L167 102" fill="#c6d9d6"/>
+<rect x="5" y="15" width="162" height="87" rx="5" fill="#fff"/><path d="M108 15V102M122 47H153M122 54H153M122 61H153M122 68H153"/>
+<circle cx="57" cy="58" r="36" fill="#deebe8"/><g class="rotor" fill="#316362"><path id="petal" d="M57 58Q23 50 38 38Q55 21 57 58"/><use href="#petal" transform="rotate(90 57 58)"/><use href="#petal" transform="rotate(180 57 58)"/><use href="#petal" transform="rotate(270 57 58)"/></g><circle cx="57" cy="58" r="6" fill="white"/><path d="M122 29h14" stroke="#009873" stroke-width="4"/></svg>
+<strong data-it="Pompa di calore|Heat pump"></strong><small id="running"></small></button>
+<button class="station heat5" data-key="010B"><svg viewBox="0 0 64 76"><rect x="10" y="4" width="44" height="67" rx="15" fill="#f9e4d4"/><path d="M10 18H54M10 57H54"/><path d="M4 30H38q5 0 5 4t-5 4H24q-5 0-5 4t5 4H38q5 0 5 4t-5 4H4" stroke="#c86026"/></svg><span><small data-it="Accumulo|Heating buffer"></small><b data-v="010B"></b></span></button>
+<button class="station heat5" data-key="048D"><svg viewBox="0 0 64 72"><path d="M4 28 32 5 60 28M10 24V62H54V24"/><path d="M17 53H43q6 0 6-5t-6-5H22q-6 0-6-5t6-5H46" stroke="#db682a" stroke-width="4"/></svg><span><small data-it="Pavimento|Floor heating"></small><b id="zone"></b><small data-it="Comando pompa|Pump command"></small></span></button>
+<button class="station water5" data-key="010D"><svg viewBox="0 0 64 76"><rect x="10" y="4" width="44" height="67" rx="15" fill="#deeffb"/><path d="M10 18H54M10 57H54"/><path d="M4 30H38q5 0 5 4t-5 4H24q-5 0-5 4t5 4H38q5 0 5 4t-5 4H4" stroke="#23779e"/></svg><span><small data-it="Bollitore|Hot water tank"></small><b data-v="010D"></b><small id="goal"></small></span></button>
+<button class="station water5" data-key="0490"><svg viewBox="0 0 64 72"><path d="M4 22H16V15H32V22H40Q57 22 57 40H45Q45 33 37 33H4ZM24 15V8M12 8H36"/><path d="M51 46Q39 63 51 64Q63 63 51 46" fill="#89c7e9" stroke="#26749b"/></svg><span><small data-it="Acqua calda|Hot water"></small><b id="loop5"></b><small data-it="Comando ricircolo|Circulation command"></small></span></button>
+</div>
+<div class="readings"><button data-key="0105"><small data-it="Acqua in uscita|Outgoing water"></small><b data-v="0105"></b></button><button data-key="0106"><small data-it="Acqua di ritorno|Returning water"></small><b data-v="0106"></b></button><button data-key="16A4"><small data-it="Potenza elettrica compressore|Compressor input"></small><b data-v="16A4"></b></button><button data-key="16A0"><small data-it="Potenza termica|Heat output"></small><b data-v="16A0"></b></button></div>
+</article>
+<div class="pair"><article class="card pad"><h2 data-it="Temperature impostate|Target temperatures"></h2><div class="targets"><div><small data-it="Casa|Room"></small><b id="room5"></b></div><div><small data-it="Acqua in uscita|Outgoing water"></small><b id="flow5"></b></div><div><small data-it="Acqua calda|Hot water"></small><b data-v="6000"></b></div></div><small id="flowGap"></small><button class="compare5" id="compare5" data-it="Confronta uscita e obiettivo →|Compare outlet and target →"></button></article><article class="card pad plusCard"><div class="row"><h2 data-it="Compressore|Compressor"></h2><small>24 h</small></div><div id="cycleStats" class="fieldgrid"></div><p id="coverage"></p></article></div>
+<div id="cr1" class="card cr1"><div hidden><span id="crTitle"></span><span id="crStamp"></span><span id="flowLabel"></span><span id="flowGoal"></span><span id="roomLabel"></span><span id="roomGoal"></span><span id="diffLabel"></span></div>
+<details id="weekBox"><summary><strong id="weekTitle"></strong> <span id="weekStamp"></span></summary>
+<p id="weekNote"></p><div id="weekRows"></div></details></div><details class="fold card"><summary data-it="Schema idraulico dettagliato|Detailed hydraulic diagram"></summary><div id="original"><p class="pad"><span data-it="Scarto rispetto al riferimento di riscaldamento|Difference from heating target"></span> <b id="flowDiff"></b></p><div id="networkView">
+<svg id="network" role="group"></svg>
+<div class="pipeKey"><span data-i="pathHot"></span><span data-i="pathCold"></span><span data-i="pathUnknown"></span><p data-i="networkNote"></p></div>
+</div>
+<div class="metrics"><button data-key="16A4"><span data-i="electric"></span><b data-v="16A4"></b></button><button data-key="16A1"><span data-i="waterpower"></span><b data-v="16A1"></b></button><button id="secondaryMetric" data-key="0484" hidden><span data-i="pump"></span><b data-v="0484"></b></button><button id="extraMetric" data-key="16A0"><span data-i="thermal"></span><b data-v="16A0"></b></button><button data-key="0105"><span data-i="delta"></span><b id="delta"></b></button></div>
+</div></details><details class="card" id="equipment" hidden><summary data-i="inventory"></summary><div id="parts"></div></details><details class="fold card"><summary data-it="Circuito frigorifero e dati tecnici|Refrigerant circuit and technical data"></summary><div id="plus">
+<article class="card pad plusCard"><div class="row"><h2 data-i="demand"></h2><small id="plusTime"></small></div>
+<div class="fieldgrid" id="demandFields"></div><p data-i="rawNote"></p></article>
+<article class="card pad plusCard"><div class="row"><h2 data-i="coolant"></h2><button id="compareGas" data-i="compareGas"></button></div>
+<div class="fieldgrid" id="gasFields"></div><p id="gasNote"></p></article>
+<div class="twin">
+<article class="card pad plusCard"><h2 data-i="loads"></h2>
+<div id="loadbars"></div><p id="loadNote"></p></article>
+</div></div></details></section>
+<section id="trend">
+<article class="card plot"><div class="row cap"><h2 data-i="trend"></h2><div id="ranges"></div></div>
+<div class="presets"><button id="flowPlot" data-i="flowPlot"></button><button id="gasPlot" data-i="gasPlot"></button></div>
+<div class="row sels"><select id="first" aria-label="Serie A"></select><select id="second" aria-label="Serie B"></select><button id="csv">↓ CSV</button></div>
+<div id="chart"></div><div id="summary"></div><details><summary data-i="table"></summary><div id="series"></div></details>
+</article></section>
+<section id="events" hidden><article class="card pad"><h2 data-i="events"></h2><div id="noticeLog"></div><details><summary data-it="Dettagli tecnici|Technical details"></summary><div id="codes"></div></details></article></section>
+<section id="system" hidden><article class="card pad"><h2 data-i="feed"></h2><div id="sys"></div></article></section>
+<section id="registers" class="card pad" hidden><div class="row"><h2 data-i="channels"></h2><input id="filter" type="search" aria-label="Registro / Register"></div><p data-i="legend"></p><div id="regs"></div></section>
+<footer>© <span id="year5"></span> GioBert · <a href="https://github.com/GioBert" target="_blank" rel="noopener noreferrer">GitHub</a> · Built with AI</footer>
+</main>
+<dialog id="detail" aria-label="Dettagli / Details"><form method="dialog"><button aria-label="Chiudi / Close">×</button></form><div id="friendly"></div><button id="explore" data-i="explore"></button><details id="details5"><summary data-it="Dettagli tecnici|Technical details"></summary><div id="component" hidden></div><div id="info"></div></details></dialog>
+</body></html>

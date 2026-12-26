@@ -1,0 +1,25 @@
+# Optional single Home Assistant automation. Check the entity IDs first.
+alias: OptoBerry - Segnalazioni impianto
+mode: restart
+triggers:
+  - trigger: state
+    entity_id: sensor.vitocal_alert_codes
+    to: null
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state is not none and
+         trigger.to_state.state not in ['unknown', 'unavailable', 'none', ''] }}
+actions:
+  - delay: "00:00:02"
+  - condition: state
+    entity_id: binary_sensor.vitocal_alert_active
+    state: "on"
+  - action: persistent_notification.create
+    data:
+      notification_id: optoberry_vitocal
+      title: "OptoBerry · Segnalazione impianto"
+      message: >-
+        {{ states('sensor.vitocal_alert_it') }} · {{ trigger.to_state.state }}
+        · {{ now().strftime('%d/%m %H:%M') }}.
+        Verifica lo stato attuale sul display della macchina.

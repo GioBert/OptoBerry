@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the OptoBerry daily energy estimate
+
+[Timer]
+OnBootSec=90
+OnUnitInactiveSec=60
+AccuracySec=3
+Unit=optoberry-balance.service
+
+[Install]
+WantedBy=timers.target

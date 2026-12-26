@@ -1,0 +1,35 @@
+[Unit]
+Description=OptoBerry P300 collector
+After=local-fs.target
+StartLimitIntervalSec=1800
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=optoberry
+Group=optoberry
+SupplementaryGroups=dialout
+StateDirectory=optoberry
+StateDirectoryMode=0700
+RuntimeDirectory=optoberry
+RuntimeDirectoryMode=0750
+UMask=0077
+ExecStart=/usr/bin/python3 -B /opt/optoberry/current/optoberry.py serve
+Restart=on-failure
+RestartSec=45
+TimeoutStopSec=30
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+DevicePolicy=closed
+DeviceAllow=char-ttyUSB rw
+MemoryMax=96M
+
+[Install]
+WantedBy=multi-user.target

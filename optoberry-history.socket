@@ -1,0 +1,13 @@
+[Unit]
+Description=OptoBerry history query socket
+
+[Socket]
+ListenStream=/run/optoberry-history.sock
+SocketUser=optoberry-panel
+SocketMode=0600
+Accept=yes
+MaxConnections=2
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

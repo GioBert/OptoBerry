@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OptoBerry · Configurazione</title><link rel="icon" href="/mark.svg">
+<link rel="stylesheet" href="/panel.css"><link rel="stylesheet" href="/configuration.css">
+<script defer src="/schedule.js"></script><script defer src="/configuration.js"></script><link rel="stylesheet" href="/alerts.css"><script defer src="/alerts.js"></script></head>
+<body><header><div class="wrap bar">
+<strong class="brand"><svg viewBox="0 0 36 36" width="33" height="33" aria-hidden="true"><g fill="currentColor"><circle cx="10" cy="17" r="7"/><circle cx="26" cy="17" r="7"/><circle cx="18" cy="29" r="6"/><path d="M17 10Q5 10 7 0Q17 0 17 10M19 10Q19 0 30 1Q29 10 19 10"/></g></svg>OptoBerry</strong>
+<nav><a href="/#plant" data-t="Impianto|Plant">Impianto</a>
+<a href="/#trend" data-t="Andamento|Trends">Andamento</a>
+<a href="/#events" data-t="Messaggi|Messages">Messaggi</a>
+<a href="/energy" data-t="Energia|Energy">Energia</a>
+<a href="/configuration" aria-current="page" data-t="Configurazione|Configuration">Configurazione</a>
+<a href="/#system" data-t="Sistema|System">Sistema</a></nav>
+<div class="tools"><button id="lang">EN</button></div></div></header>
+<main class="wrap">
+<div id="notice" role="status" hidden></div>
+<div class="heading"><div><div class="eyebrow">Vitocal 200-S</div>
+<h1 data-t="Configurazione|Configuration"></h1></div>
+<strong id="lock" data-t="Solo lettura|Read only"></strong></div>
+<p id="status" role="status">…</p>
+<div id="workspace" hidden>
+<div class="vt-switch">
+<button id="vtOpen" data-t="Regolazione Vitotronic|Vitotronic controls"></button>
+<button id="vtOld" data-t="Confronto e registri|Compare and registers"></button>
+</div>
+<section id="vt" hidden>
+<div class="vt-menu" id="vtMenu" role="group" aria-label="Vitotronic 200 WO1C"></div>
+<div id="vtBody"></div>
+</section>
+<div id="vtClassic">
+<article class="card pad"><h2 data-t="Temperature impostate|Target temperatures"></h2><div class="numbers5" id="set5"></div><p class="note5" data-t="Obiettivi della lettura selezionata. Per le misure apri Impianto.|Targets from the selected snapshot. Open Plant for readings."></p></article>
+<article class="card pad"><div class="row"><h2 data-t="Orari della settimana|Weekly schedule"></h2><select id="service5" aria-label="Servizio / Service"><option value="hc" data-t="Riscaldamento|Heating"></option><option value="dhw" data-t="Acqua calda|Hot water"></option><option value="loop" data-t="Ricircolo|Circulation"></option></select></div>
+<p class="note5" id="date5"></p><div id="days5"></div><p class="note5" data-t="Fasce indicative · Verifica gli orari sulla centralina.|Provisional times · Check the controller."></p></article>
+
+<section class="card sheet">
+<h2 data-t="Cosa è cambiato|What changed"></h2><div class="compare">
+<label><span data-t="Riferimento|Reference"></span><select id="left"></select></label>
+<button id="swap" aria-label="Scambia">⇄</button>
+<label><span data-t="Acquisizione|Snapshot"></span><select id="right"></select></label>
+
+</div>
+<div id="diff5"></div></section><details class="card fold" id="advanced5"><summary data-t="Tutte le impostazioni e i dettagli tecnici|All settings and technical details"></summary><section class="sheet"><div class="export"><button id="json" data-t="Scarica JSON|Download JSON"></button><button id="csv">CSV</button><button id="print" data-t="Stampa|Print"></button></div><div id="stats"></div>
+<details><summary data-t="Copertura, fonti e limiti|Coverage, sources and limitations"></summary><p id="method"></p></details>
+</section>
+<details class="card sheet" id="weekly" hidden>
+<summary data-t="Programmi settimanali · lettura sperimentale|Weekly schedules · experimental"></summary>
+<p data-t="Blocchi letti dalla WO1C. Gli orari sono ipotesi da confrontare con il display. Il numero tra parentesi quadre è il codice grezzo della fase. Il trattino indica un dato assente.|WO1C blocks. Check these inferred times against the display. Brackets show the raw phase code. A dash means no data."></p>
+<select id="program" aria-label="Programma / Schedule"><option value="hc" data-t="Riscaldamento · circuito 1|Heating · circuit 1"></option><option value="dhw" data-t="Acqua calda sanitaria|Domestic hot water"></option></select>
+<div class="weekrow labels"><span></span><span data-t="Riferimento|Reference"></span><span data-t="Acquisizione|Snapshot"></span><span data-t="Byte|Bytes"></span></div>
+<div id="days"></div>
+</details>
+<div class="filter"><input type="search" id="search" maxlength="80">
+<select id="group"></select><select id="show"></select><span id="count" aria-live="polite"></span></div>
+<section class="card">
+<div class="line labels"><span data-t="Parametro|Parameter"></span><span data-t="Riferimento|Reference"></span><span data-t="Acquisizione|Snapshot"></span><span data-t="Esito|Result"></span></div>
+<div id="list"></div></section>
+</details></div></div><footer>© <span id="year5"></span> GioBert · <a href="https://github.com/GioBert" target="_blank" rel="noopener noreferrer">GitHub</a> · Built with AI</footer></main></body></html>

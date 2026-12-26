@@ -1,0 +1,413 @@
+'use strict';
+document.getElementById('year5').textContent=new Date().getFullYear();
+const $=id=>document.getElementById(id);
+const en=localStorage.lang==='en';
+const t=s=>s.split('|')[+en]??s;
+const locale=en?'en-GB':'it-IT';
+function node(parent,tag,text,cls=''){
+ const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
+}
+document.documentElement.lang=en?'en':'it';
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+$('lang').textContent=en?'IT':'EN';
+$('lang').onclick=()=>{localStorage.lang=en?'it':'en';location.reload()};
+$('swap').ariaLabel=t('Scambia acquisizioni|Swap snapshots');
+$('search').ariaLabel=$('search').placeholder=t('Cerca nome o codice|Find name or code');
+$('group').ariaLabel=t('Sezione|Group');$('show').ariaLabel=t('Filtro|Filter');
+const date=v=>new Date(v*1000).toLocaleString(locale,{dateStyle:'short',timeStyle:'medium'});
+const labels={same:'Invariato|Unchanged',changed:'Variato|Changed',missing:'N/D|N/A',added:'Solo a destra|Right only',lost:'Solo a sinistra|Left only'};
+const groups=['Principali|Key settings','Tutti i parametri|All settings','Circuiti|Circuits','Acqua sanitaria|Hot water','Impianto|System','Ventilazione|Ventilation','Energia|Energy','Raffrescamento|Cooling','Accumulo|Buffer','Orologio e rete|Clock and network'];
+const region=k=>/^[234B]/.test(k)?2:k.startsWith('60')?3:k.startsWith('7E')?6:k.startsWith('71')?7:k.startsWith('72')?8:/^(7C|77)/.test(k)?9:/^(7D|C)/.test(k)?5:4;
+function value(m,r){
+ if(!r)return null;
+ if(!m.scale || r[1].length!==m.size*2)return '0x'+r[1].toUpperCase();
+ const x=parseInt(r[1].match(/../g).reverse().join(''),16);
+ return (m.size===2 && x>=32768?x-65536:x)/m.scale;
+}
+function fmt(m,v){
+ return v==null?'—':typeof v==='string'?v:v.toLocaleString(locale)+(m.unit?' '+m.unit:'');
+}
+// HydroPhaseCT field meanings remain provisional. Only raw bytes are authoritative.
+function decodePeriods(hex){
+ if(!/^[a-f0-9]{48}$/i.test(hex))return null;
+ const bytes=hex.match(/../g).map(s=>parseInt(s,16));
+ const minutes=x=>(x>>3)*60+(x&7)*10;
+ const valid=x=>x<=192 && (x&7)<6;
+ const hhmm=x=>[Math.floor(x/60),x%60].map(n=>String(n).padStart(2,'0')).join(':');
+ const result=[];
+ for(let i=0;i<24;i+=3){
+  const [a,b,mode]=bytes.slice(i,i+3);
+  if(!a&&!b&&!mode)continue;
+  if(!valid(a)||!valid(b)||b<=a)return null;
+  result.push(hhmm(minutes(a))+'–'+hhmm(minutes(b))+' ['+mode+']');
+ }
+ return result.length?result:null;
+}
+
+function timetable(d,left,right){
+ const container=$('weekly');
+ const items=Object.entries(d.catalog).filter(([,m])=>m.program);
+ container.hidden=!items.length;
+ if(!items.length)return;
+ const table=$('days');
+ table.replaceChildren();
+ const days=t('Lun Mar Mer Gio Ven Sab Dom|Mon Tue Wed Thu Fri Sat Sun').split(' ');
+ const entries=items.filter(([,m])=>m.program===$('program').value).sort((a,b)=>a[1].day-b[1].day);
+ for(const [k,m] of entries){
+  const a=left?.[k], b=right[k];
+  const box=node(table,'details','');
+  const line=node(box,'summary','','weekrow');
+  node(line,'strong',days[m.day]);
+  for(const sample of [a,b]){
+   const column=node(line,'span','');
+   if(!sample){column.textContent='—';continue}
+   const periods=decodePeriods(sample[1]);
+   if(!periods){column.textContent=t('Solo byte|Raw only');continue}
+   for(const p of periods)node(column,'span',p);
+  }
+  const changed=a&&b&&a[1]!==b[1];
+  node(line,'span',a&&b?t(changed?labels.changed:labels.same):'—',changed?'changed':'');
+  node(box,'p',[k+' · '+m.source,...[a,b].map(x=>x?date(x[0])+' · '+x[1]:'—')].join('\n'));
+ }
+}
+
+function overview(d,right,rows){
+ const box=$('set5');box.replaceChildren();
+ const friendly={'2000':'Casa · normale|Room · normal','2001':'Casa · ridotta|Room · reduced','6000':'Acqua calda|Hot water','2007':'Pendenza curva di riscaldamento|Heating curve slope'};
+ for(const k of ['2000','2001','6000']){
+  const r=rows.find(o=>o.k===k),cell=node(box,'div','');
+  node(cell,'small',t(friendly[k]));node(cell,'b',r&&Number.isFinite(r.b)?fmt(r.m,r.b):'—');
+ }
+ const diff=$('diff5');diff.replaceChildren();
+ const changes=rows.filter(r=>r.state==='changed');
+ for(const {k,m,a,b} of changes.filter(r=>friendly[r.k]&&Number.isFinite(r.a)&&Number.isFinite(r.b))){
+  const line=node(diff,'div','','entry5');
+  node(line,'span',t(friendly[k]));node(line,'b',fmt(m,a)+' → '+fmt(m,b));
+ }
+ const other=changes.length-diff.children.length;
+ if(!changes.length)node(diff,'p',t('Nessuna variazione tra i dati confrontabili.|No changes among comparable settings.'));
+ if(other)node(diff,'p',t('Altre differenze nei dettagli · |Other changes in details · ')+other);
+ const unavailable=rows.filter(r=>!['changed','same'].includes(r.state)).length;
+ if(unavailable)node(diff,'p',t('Voci non confrontabili · |Entries without comparison · ')+unavailable);
+ const service=$('service5').value,loop=service==='loop',week=d.circulation;
+ const current=week?.week?.length===7&&week.week_at<=d.now&&d.now-week.week_at<=90000;
+ $('date5').textContent=loop?t('Orari consentiti · Lettura separata · |Allowed times · Independent reading · ')+(current?date(week.week_at):'—'):t('Dalla lettura selezionata|From the selected snapshot');
+ const days=$('days5');days.replaceChildren();
+ const names=t('Lunedì Martedì Mercoledì Giovedì Venerdì Sabato Domenica|Monday Tuesday Wednesday Thursday Friday Saturday Sunday').split(' ');
+ names.forEach((name,i)=>{
+  const key=Object.keys(d.catalog).find(k=>d.catalog[k].program===service&&d.catalog[k].day===i);
+  const raw=loop?(current?week.week[i]:null):right[key]?.[1];
+  const ranges=[],row=node(days,'div','','day5');
+  node(row,'strong',name);const track=node(row,'div','','track5');
+  let uncertain=false;
+  if(raw&&/^[0-9a-f]{48}$/i.test(raw))for(const block of (loop?circulationSlots(raw):raw.match(/.{6}/g))){
+   if(block==='000000')continue;
+   const parts=decodePeriods(block+'00'.repeat(21));
+   if(!parts?.length){uncertain=true;continue}
+   const interval=parts[0].split(' ')[0],phase=parseInt(block.slice(4),16);ranges.push([interval,phase]);
+   const [a,b]=interval.split('–').map(v=>{const [h,m]=v.split(':').map(Number);return h*60+m});
+   const bar=node(track,'span','');bar.dataset.phase=phase;bar.style.left=a/14.4+'%';bar.style.width=(b-a)/14.4+'%';
+  }
+  const times=node(row,'small','');
+  ranges.sort(([a],[b])=>a.localeCompare(b));
+  const phases=[...new Set(ranges.map(x=>x[1]))].sort();
+  for(const phase of phases){
+   const label=phases.length>1?t('Fascia |Slot ')+String.fromCharCode(65+phases.indexOf(phase))+' · ':'';
+   const group=node(times,'span',label+ranges.filter(r=>r[1]===phase).map(r=>r[0]).join(' · '));
+   group.dataset.phase=phase;
+  }
+  if(!ranges.length)times.textContent=raw?t('Da verificare|Check times'):'—';
+  if(uncertain)times.append(' *');
+ });
+ if(days.textContent.includes('*'))node(days,'p',t('* Altre fasce da verificare.|* Additional slots need confirmation.'));
+}
+function setup(d){
+ const sets=[...d.archive];
+ const times=s=>Object.keys(s).filter(k=>d.catalog[k]&&!d.catalog[k].program).map(k=>s[k][0]);
+ const titles=sets.map(s=>date(Math.max(...times(s))));
+ if(Object.keys(d.baseline).length){sets.push(d.baseline);titles.push(t('Riferimento · |Reference · ')+date(Math.max(...times(d.baseline))))}
+
+ if(d.demo)$('lock').textContent='DEMO · '+$('lock').textContent;
+ if(!sets.length){$('status').textContent=t('Nessuna acquisizione. Riprova dopo il primo ciclo.|No snapshots. Retry after the first cycle.');return}
+ for(const side of ['left','right']){
+  titles.forEach((v,i)=>$(side).add(new Option(v,i)));
+ }
+ $('left').add(new Option(t('Fabbrica · M1|Factory · M1'),-1));
+ $('left').value=sets.length>1?'1':'-1';
+ groups.forEach((v,i)=>$('group').add(new Option(t(v),i)));
+ for(const [k,v] of Object.entries({all:'Tutti gli esiti|All results',...labels}))$('show').add(new Option(t(v),k));
+ if(sets.length>1 && Object.keys(d.baseline).length)$('group').value='1';
+ $('workspace').hidden=false;
+ $('method').textContent=t('M1 · Viessmann 6137072 DE, pp. 100–111. Valori di fabbrica indicativi, da verificare sul display. B = interpretazione da catalogo, C = da confermare, E = lettura respinta, — = senza prova. Per le voci tecniche senza scala verificata il confronto usa solo i byte. Un dato assente non vale zero. I contatori escludono gli orari. Il backup logico contiene la colonna destra completa, anche con filtri attivi. Non consente il ripristino.|M1 · Viessmann 6137072 DE, pp. 100–111. Check defaults on the controller. B = catalog evidence, C = provisional, E = rejected, — = untested. Technical entries without verified scaling compare raw bytes only. Missing does not mean zero. Counts exclude schedules. Logical backups include the whole right column regardless of filters. No restore.');
+ let rows;
+ function render(){
+  const right=sets[$('right').value],left=sets[$('left').value],factory=!left;
+  $('swap').disabled=factory;
+  const ts=times(right);
+  $('status').textContent=(+$('right').value>=d.archive.length?t('Riferimento · |Reference · '):t('Acquisizione giornaliera · |Daily snapshot · '))+date(Math.min(...ts))+(Math.max(...ts)>Math.min(...ts)?' – '+date(Math.max(...ts)):'')+
+   (d.now-Math.max(...ts)>90000?t(' · Dati storici| · Historical data'):'');
+  timetable(d,left,right);
+  rows=Object.entries(d.catalog).filter(([,m])=>!m.program).map(([k,m])=>{
+   const a=factory?m.factory:value(m,left[k]),b=value(m,right[k]);
+   const state=factory && (a==null||b==null)?'missing':a==null?(b==null?'missing':'added'):b==null?'lost':a===b?'same':'changed';
+   return {k,m,a,b,state};
+  }).sort((a,b)=>Number(!!b.m.scale)-Number(!!a.m.scale)||a.k.localeCompare(b.k));
+  overview(d,right,rows);
+  displaySettings(d,right,rows);
+  $('stats').replaceChildren();
+  for(const [label,n] of [['In catalogo|Catalog',rows.length],['Acquisiti|Captured',ts.length],['Variazioni|Changes',rows.filter(r=>r.state==='changed').length],['Non confrontabili|Not comparable',rows.filter(r=>!['changed','same'].includes(r.state)).length]]){
+   const el=node($('stats'),'div','');node(el,'b',n);el.append(t(label));
+  }
+  const q=$('search').value.toLowerCase().trim().replace(/^0x/,'');
+  const g=+$('group').value;
+  $('list').replaceChildren();
+  for(const {k,m,a,b,state} of rows){
+   if((!q && g!==1 && (g===0?!m.primary:region(k)!==g)) || !(k+' '+m.name).toLowerCase().includes(q) || !['all',state].includes($('show').value))continue;
+   const box=node($('list'),'details',''),line=node(box,'summary','','line '+state);
+   const name=node(line,'span','');node(name,'code',k);name.append(t(m.name));
+   node(line,'span',fmt(m,a));node(line,'span',fmt(m,b));node(line,'span',t(labels[state]));
+   const raw=r=>r?date(r[0])+' · 0x'+r[1].toUpperCase():'—';
+   node(box,'p',[t(m.help||''),
+     m.source+' · '+t('Classe |Grade ')+m.grade+' · '+t(groups[region(k)]),
+     t('Fabbrica indicativa |Indicative default ')+(m.factory!=null?fmt(m,m.factory):'—'),
+     ...(factory?[]:[t('Riferimento |Reference ')+raw(left[k])]),
+     t('Acquisizione |Snapshot ')+raw(right[k]),
+     m.scale?t('Divisore |Divisor ')+m.scale+' · '+m.size+' B':t('Confronto sui byte. Verificare che il componente sia installato.|Raw comparison. Check whether the component is installed.'),
+     ...(m.event?[m.event+' · CU401B_S · '+m.xmlSize+' B']:[]),
+     ...(m.size && m.xmlSize && m.size!==m.xmlSize?[t('Lunghezza diversa dal catalogo. Il blocco può contenere dati adiacenti.|Width differs from catalog. Block may include adjacent data.')]:[]),
+     ...(m.variants?[t('Più definizioni candidate. Interpretazione sospesa.|Multiple candidates. Interpretation withheld.')]:[])
+    ].join('\n'));
+  }
+  $('group').disabled=!!q;
+  const n=$('list').childElementCount;
+  $('count').textContent=n+' / '+rows.length;
+  if(!n)node($('list'),'p',t('Nessun risultato con questi filtri.|No matching entries.'));
+ }
+ for(const id of ['left','right','group','show','search','program','service5'])$(id).oninput=render;
+ $('swap').onclick=()=>{const v=$('left').value;$('left').value=$('right').value;$('right').value=v;render()};
+ $('print').onclick=()=>window.print();
+ function download(data,ext){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([data],{type:ext==='csv'?'text/csv;charset=utf-8':'application/json'}));
+  link.download=(d.demo?'demo-':'')+'optoberry-'+Math.max(...times(sets[$('right').value]))+'.'+ext;
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ }
+ $('json').onclick=async()=>{
+  const data={schema:1,model:d.model,version:d.version,demo:d.demo,source:+$('right').value>=d.archive.length?'Reference':'OptoBerry',catalog:d.catalog,readings:sets[$('right').value]};
+  const payload=JSON.stringify(data);
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
+  const sha256=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+  download(JSON.stringify({sha256,data}),'json');
+ };
+ $('csv').onclick=()=>{
+  const quote=s=>'"'+String(s??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+  const lines=[['code','name','reference_date','snapshot_date','reference','snapshot','unit','result','source','grade','raw_hex','utc_epoch']];
+  for(const {k,m,a,b,state} of rows){
+   const r=sets[$('right').value][k];
+   lines.push([k,t(m.name),titles[$('left').value]||'M1',titles[$('right').value],a,b,m.unit,state,m.source,m.grade,r?'0x'+r[1]:'',r?.[0]]);
+  }
+  for(const [k,m] of Object.entries(d.catalog)){
+   if(!m.program)continue;
+   const s=sets[$('right').value][k],l=sets[$('left').value]?.[k];
+   lines.push([k,m.name,titles[$('left').value]||'M1',titles[$('right').value],l?'0x'+l[1]:'',s?'0x'+s[1]:'','',s&&l?(l[1]===s[1]?'same':'changed'):'missing',m.source,m.grade,s?'0x'+s[1]:'',s?.[0]]);
+  }
+  download('\uFEFF'+lines.map(row=>row.map(quote).join(';')).join('\r\n'),'csv');
+ };
+ if(d.demo===true){
+  const mount=()=>window.mountDisplay(d);
+  if(window.mountDisplay)mount();
+  else{
+   const css=document.createElement('link');
+   css.rel='stylesheet';css.href='/display.css';document.head.append(css);
+   const script=document.createElement('script');
+   script.src='/display.js';script.onload=mount;document.head.append(script);
+  }
+ }
+ $('vtOpen').onclick=()=>location.hash='vitotronic';
+ $('vtOld').onclick=()=>location.hash='registers';
+ window.addEventListener('hashchange',render);
+ render();
+}
+fetch('/settings.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(setup).catch(()=>{
+ $('workspace').hidden=true;$('status').textContent=t('Archivio non disponibile. Ricarica la pagina.|Archive unavailable. Reload the page.');
+});
+
+// WO1C expanded menu. Daily snapshots, live events and dated observations
+// have independent lifetimes and must never fill in for each other.
+const vtSections=['Riscaldamento|Heating','Acqua calda|Hot water','Impianto|System','Informazioni|Information'];
+let vtSection=0,vtPaint,vtTimer,vtSamples={},vtPacket;
+const vtNum=x=>x.toLocaleString(locale);
+function vtPair(parent,label,text){
+ const row=node(parent,'div','','vt-pair');
+ node(row,'span',t(label));return node(row,'b',text);
+}
+function vtCard(parent,title,sub){
+ const box=node(parent,'article','','card');
+ node(box,'small',t(sub),'eyebrow');node(box,'h2',t(title));
+ return box;
+}
+function vtCurve(box,ref,read){
+ const slope=read('2007'),level=read('2006');
+ vtPair(box,'Inclinazione|Slope',slope);
+ vtPair(box,'Scostamento|Level',level);
+ if(!ref){
+  node(box,'p',t('Punti del display assenti. La sola inclinazione non determina la curva.|No display points. Slope alone cannot determine the curve.'));return;
+ }
+ const fig=node(box,'figure','');
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ fig.append(svg);svg.setAttribute('viewBox','0 0 360 128');svg.setAttribute('aria-hidden','true');
+ function shape(tag,attrs,text=''){
+  const item=document.createElementNS(svg.namespaceURI,tag);
+  Object.entries(attrs).forEach(([k,v])=>item.setAttribute(k,v));
+  item.textContent=text;svg.append(item);
+ }
+ const min=Math.min(...ref.curve),range=Math.max(1,Math.max(...ref.curve)-min);
+ const pts=ref.curve.map((v,i)=>[26+i*77,86-55*(v-min)/range]);
+ shape('polyline',{points:pts.join(' '),fill:'none',stroke:'currentColor','stroke-width':3});
+ const caption=[];
+ pts.forEach(([x,y],i)=>{
+  const outside=20-10*i;
+  shape('line',{x1:x,x2:x,y1:y,y2:102,stroke:'#9cbbb8','stroke-dasharray':'3 3'});
+  shape('circle',{cx:x,cy:y,r:4,fill:'currentColor'});
+  shape('text',{x,y:y-12},ref.curve[i]+'°');
+  shape('text',{x,y:119,fill:'#52686a'},outside+'°');
+  caption.push(outside+' °C → '+ref.curve[i]+' °C');
+ });
+ node(fig,'figcaption',t('Esterna → mandata · °C|Outside → flow · °C')).ariaLabel=caption.join(', ');
+ node(box,'p',t('Display del |Display on ')+ref.day+' · '+vtNum(ref.slope)+' / '+vtNum(ref.offset)+' K · '+vtNum(ref.room)+' °C');
+ if(['2007','2006','2000'].some((k,i)=>read(k,true)!==[ref.slope,ref.offset,ref.room][i]))
+  node(box,'p',t('La lettura selezionata non conferma tutti i parametri del grafico.|The snapshot does not match all chart settings.'),'vt-warn');
+}
+function vtWeek(box,d,right,service){
+ const loop=service==='loop',week=d.circulation;
+ const current=week?.week?.length===7&&week.week_at<=d.now&&d.now-week.week_at<=90000;
+ node(box,'p',loop?t('Lettura separata · |Independent reading · ')+(current?date(week.week_at):t('Assente o scaduta|Missing or expired')):
+ t('Acquisizione selezionata · orari indicativi|Selected snapshot · provisional times'));
+ const names=t('Lun Mar Mer Gio Ven Sab Dom|Mon Tue Wed Thu Fri Sat Sun').split(' ');
+ const reference=d.display?.[loop?'loop':service==='hc'?'heating':'water'];
+ const label=n=>t(({hc:['','Ridotto|Reduced','Normale|Normal'],dhw:['','Sopra|Top','Normale|Normal'],loop:['','','','On']})[service][n]||'—');
+ const clock=v=>String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');
+ const axis=node(box,'div','','vt-axis');
+ for(const hour of ['00','06','12','18','24'])node(axis,'small',hour);
+ names.forEach((name,i)=>{
+  const key=Object.keys(d.catalog).find(k=>d.catalog[k].program===service&&d.catalog[k].day===i);
+  const raw=loop?(current?week.week[i]:null):right[key]?.[1];
+  const row=node(box,'div','','vt-day');
+  node(row,'strong',name);const bars=node(row,'div','','vt-bars');
+  const times=node(row,'div','');
+  const slots=/^[a-f0-9]{48}$/i.test(raw)?(loop?circulationSlots(raw):raw.match(/.{6}/g)):[];
+  let invalid=false;
+  for(const block of slots){
+   if(block==='000000')continue;
+   const period=decodePeriods(block+'00'.repeat(21));
+   if(!period){invalid=true;continue}
+   const [a,b]=[0,2].map(j=>parseInt(block.slice(j,j+2),16)).map(x=>(x>>3)*60+(x&7)*10);
+   const phase=parseInt(block.slice(4),16);
+   const track=node(bars,'div','','track5'),bar=node(track,'span','');
+   bar.dataset.phase=phase;bar.style.left=a/14.4+'%';bar.style.width=(b-a)/14.4+'%';
+   const observed=i===0&&reference?.some(([start,end,n])=>a===start&&b===end&&phase===n);
+   node(times,'div',clock(a)+'–'+clock(b)+' · '+(observed?label(phase):t('Fase |Phase ')+phase));
+  }
+  if(invalid||!times.children.length)node(times,'div',raw?t('Da verificare|Check data'):'—');
+ });
+ if(reference?.length){
+  node(box,'p',t('Display · lunedì · |Display · Monday · ')+d.display.day,'vt-ref');
+  node(box,'p',reference.map(([a,b,n])=>clock(a)+'–'+clock(b)+' '+label(n)).join('  ·  '));
+ }
+ node(box,'p',t('Ogni riga indica una fascia consentita. Verifica giorni e priorità sul display.|Each line shows an allowed period. Check days and priorities on the display.'));
+}
+function vtLive(box,keys){
+ const labels={'0101':'Esterna|Outside','0105':'Mandata|Flow','0106':'Ritorno|Return','010D':'Bollitore ACS|DHW tank','010B':'Accumulo|Buffer','0480':'Compressore|Compressor','0484':'Pompa secondaria|Secondary pump','048D':'Comando pompa CR1|HC1 pump output','0490':'Comando ricircolo|Circulation output','0494':'Valvola risc./ACS|Heating/DHW valve','16A4':'Potenza compressore|Compressor power',room:'Ambiente richiesto|Room target',flow:'Mandata richiesta|Flow target'};
+ const fields=keys.map(k=>[k,vtPair(box,labels[k],'—')]);
+ const stamp=node(box,'p','');
+ vtPaint=()=>{
+  const data=vtPacket;
+  stamp.textContent=data?t('Flusso aggiornato · |Feed updated · ')+date(data.now):t('Dati in attesa o scaduti|Waiting for data or feed expired');
+  for(const [k,el] of fields){
+   el.textContent='—';
+   if(!data)continue;
+   const target=k==='room'||k==='flow';
+   const [ts,v,,q]=target?[data.wo1c?.at,data.wo1c?.[k],null,'ok']:vtSamples[k]||[];
+   if(!Number.isFinite(v)||!Number.isFinite(ts)||ts>data.now||data.now-ts>(target?300:k==='0101'||k==='010B'?90:30)||!['ok','status:0'].includes(q))continue;
+   el.textContent=k.startsWith('04')?([0,1].includes(v)?t(k==='0494'?['Riscaldamento|Heating','ACS|DHW'][v]:['Off','On'][v]):'—'):vtNum(v)+(k==='16A4'?' W':' °C');
+  }
+ };
+ vtPaint();
+}
+window.vitotronicLive=data=>{
+ if(data.full)vtSamples=data.full;
+ Object.assign(vtSamples,data.set);
+ for(const [k,time] of Object.entries(data.times||{}))if(vtSamples[k])vtSamples[k][0]=time;
+ vtPacket=data;vtPaint?.();clearTimeout(vtTimer);
+ vtTimer=setTimeout(()=>{vtPacket=null;vtPaint?.()},16000);
+};
+
+function displaySettings(d,right,rows){
+ const old=location.hash==='#registers';
+ $('vtClassic').hidden=!old;$('vt').hidden=old;
+ $('vtOpen').setAttribute('aria-pressed',String(!old));
+ $('vtOld').setAttribute('aria-pressed',String(old));
+ if(old)return;
+ const menu=$('vtMenu');
+ if(!menu.children.length)vtSections.forEach((title,i)=>{
+  const button=node(menu,'button',t(title));
+  button.onclick=()=>{vtSection=i;$('right').dispatchEvent(new Event('input'))};
+ });
+ [...menu.children].forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===vtSection)));
+ const body=$('vtBody');body.replaceChildren();
+ const read=(k,numeric=false)=>{
+  const r=rows.find(o=>o.k===k);
+  if(!Number.isFinite(r?.b))return numeric?null:'—';
+  return numeric?r.b:fmt(r.m,r.b);
+ };
+ vtPaint=null;
+ const grid=node(body,'div','','vt-grid');
+ const settings=(title,keys)=>{
+  const card=vtCard(grid,title,'WO1C · '+t('Acquisizione|Snapshot'));
+  for(const [k,name] of keys)vtPair(card,name,read(k));
+  const select=node(card,'select','');
+  select.ariaLabel=t('Acquisizione Vitotronic|Vitotronic snapshot');
+  for(const opt of $('right').options)select.add(new Option(opt.text,opt.value));
+  select.value=$('right').value;
+  select.onchange=()=>{$('right').value=select.value;$('right').dispatchEvent(new Event('input'));$('vtBody').querySelector('select').focus()};
+  return card;
+ };
+ const live=(title,keys)=>vtLive(vtCard(grid,title,'OptoBerry · '+t('In diretta|Live')),keys);
+ const week=(title,key)=>vtWeek(vtCard(body,title,'WO1C · '+t('Settimana|Week')),d,right,key);
+ if(vtSection===0){
+  settings('Riscaldamento · CR1|Heating · HC1',[['2000','Temp. nom. ambiente|Normal room target'],['2001','Temp. nom. amb. ridotta|Reduced room target'],['200E','Limite mandata|Flow limit'],['B000','Programma · codice|Program · code']]);
+  vtCurve(vtCard(grid,'Curva di riscaldamento|Heating curve','WO1C · CR1'),d.display,read);
+  live('Circuito di riscaldamento|Heating circuit',['0101','room','flow','0105','0106','048D']);
+  week('Programma orario riscaldamento|Heating schedule','hc');
+ }else if(vtSection===1){
+  settings('Acqua calda sanitaria|Domestic hot water',[['6000','Temp. nom. acqua calda|Hot water target'],['600C','Temp. nominale 2|Second target'],['6006','Temperatura massima|Maximum temperature'],['6007','Isteresi pompa di calore|Heat pump hysteresis'],['6015','Consenso elettrico · codice|Electric enable · code']]);
+  live('Bollitore e ricircolo|Cylinder and circulation',['010D','0494','0490','0480']);
+  week('Programma orario acqua calda|Hot water schedule','dhw');
+  week('Programma orario ricircolo|Circulation schedule','loop');
+ }else if(vtSection===2){
+  settings('Accumulo e integrazione|Buffer and backup',[['7203','Isteresi accumulo|Buffer hysteresis'],['7204','Massima accumulo|Buffer limit'],['7202','Valore fisso accumulo|Fixed buffer setting'],['7902','Riscaldamento · codice|Heating · code'],['6015','Acqua calda · codice|Hot water · code']]);
+  live('Serbatoio di accumulo|Buffer tank',['010B','0105','0106','0484']);
+  const card=vtCard(body,'Programmi impianto|System schedules',d.display?t('Display · lunedì · |Display · Monday · ')+d.display.day:'WO1C');
+  for(const [key,name] of [['buffer','Serbatoio di accumulo|Buffer tank'],['quiet','Rumorosità ridotta|Quiet operation'],['electric','Riscaldamento elettrico|Electric heating']]){
+   const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+   vtPair(card,name,d.display?.[key]?.map(([a,b,n])=>hhmm(a)+'–'+hhmm(b)+' '+(key==='buffer'&&n===1?t('Sopra|Top'):t('Stadio |Stage ')+n)).join(' · ')||'—');
+  }
+  node(card,'p',t('Solo riscontri del display. Una fascia non prova che la resistenza sia accesa.|Display observations only. A schedule does not prove that the heater is running.'));
+ }else{
+  live('Pompa di calore|Heat pump',['0480','16A4','0484','0494','0105','0106']);
+  const card=vtCard(grid,'Consultazione|Explore','OptoBerry');
+  for(const [href,name] of [['/#plant','Stato impianto|Plant status'],['/#trend','Andamento temperature|Temperature trends'],['/energy','Bilancio energetico|Energy summary'],['/#events','Messaggi e avvisi|Messages and alerts']])node(card,'a',t(name)+' →').href=href;
+  node(card,'p',t('Il protocollo di esercizio settimanale è consultabile sulla centralina.|See the controller for the weekly operating log.'));
+ }
+ const guide=[
+  'Sul display · Programma di esercizio, funzione party, funzione economica e ferie. Il codice del programma resta da confermare.|On the display · Operating program, party, economy and holidays. Program code mapping is pending.',
+  'Sul display · Produzione singola, accensione e arresto ottimizzati. Le fasce possono sovrapporsi.|On the display · One-off heating, optimised start and stop. Periods may overlap.',
+  'Il valore fisso è un parametro della modalità a temperatura fissa. I consensi elettrici sono separati dai comandi effettivi.|The fixed target applies to fixed temperature mode. Electric permissions are distinct from outputs.',
+  'La conferma degli avvisi, le impostazioni e il funzionamento manuale restano sulla centralina.|Acknowledging warnings, settings and manual operation remain on the controller.'
+ ];
+ const help=node(body,'details','','card');
+ node(help,'summary',t('Guida alle letture e fonti|Reading guide and sources'));
+ node(help,'p',t(guide[vtSection]));
+ node(help,'p',t('Il menu segue Vitotronic 200 WO1C, 5817955 IT, 11/2023, pp. 26–34, 39–43 e 87–94. Le voci disponibili dipendono dall’impianto. Un trattino indica un dato non disponibile.|Based on Vitotronic 200 WO1C, 5817955 IT, 11/2023, pp. 26–34, 39–43 and 87–94. Available items depend on the system. A dash means unavailable.'));
+ node(help,'p',t('Le misure in diretta restano attuali anche scegliendo un’altra acquisizione. La curva riporta i punti letti sul display alla data indicata. La mandata misurata può riferirsi al bollitore.|Live readings stay current when you select another snapshot. The curve shows points from the display on the stated date. Measured flow may serve the cylinder.'));
+}
