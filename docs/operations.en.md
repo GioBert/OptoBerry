@@ -1,5 +1,7 @@
 # Operating OptoBerry 0.5.2
 
+**Already using rc.4?** [Upgrade and rollback](upgrade.en.md)
+
 [New installation and Discovery](quickstart.en.md)
 
 [Italiano](operations.md) · [Project](../README.en.md)

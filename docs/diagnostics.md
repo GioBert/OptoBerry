@@ -39,50 +39,12 @@ Apri [la demo locale](http://127.0.0.1:8787/configuration#vitotronic) e scegli R
 
 In Configurazione, Regolazione Vitotronic mostra le impostazioni giornaliere e le misure correnti. Cambiando acquisizione cambiano soltanto i valori di archivio. Per i byte originali, il confronto e i download aprire Confronto e registri (/configuration#registers). Le fasce sovrapposte sono separate. Le etichette del lunedì richiedono corrispondenza con i riscontri disponibili. I comandi della centralina restano esclusi.
 
-Il file locale facoltativo /etc/optoberry/display-reference.json contiene solo riscontri datati. In sua assenza il grafico non viene stimato. Non distribuire dati personali. La demo usa esempi sintetici. Per tornare alla versione precedente ripristinare insieme src/diagnostics.py, panel/configuration.html, panel/configuration.js, panel/configuration.css e panel/alerts.js della stessa versione. Nessuna migrazione del database.
+Il file locale facoltativo /etc/optoberry/display-reference.json contiene solo riscontri datati. In sua assenza il grafico non viene stimato. Non distribuire dati personali. La demo usa esempi sintetici.
 
 In Impianto seleziona In diretta o Dati parziali per vedere la disponibilità e le misure scadute. Gli avvisi della macchina restano separati.
 
 ## Display Vitotronic
 
-Il programma è sperimentale e in sola lettura. Usa il flusso esistente. Su un’installazione con systemd, verifica il comando attuale con `systemctl cat optoberry-panel`. Se usi l’unità standard, crea un override con `sudo systemctl edit optoberry-panel` e inserisci il blocco seguente.
+[Guida al display](display.md) · Demo, attivazione, menu e origine dei dati.
 
-```ini
-[Service]
-ExecStart=
-ExecStart=/usr/bin/python3 -B /opt/optoberry/panel/diagnostics.py --live-display
-```
-
-Riavvia solo il pannello con `sudo systemctl restart optoberry-panel`. Per disattivare la funzione rimuovi solo il blocco aggiunto, ricarica systemd e riavvia il pannello. Tieni i rilievi locali fuori da Git.
-
-### Avvio dai sorgenti
-
-Avvia il pannello con `python src/diagnostics.py --live-display` e apri Configurazione → Display Vitotronic (`/configuration#display`). Per disattivarlo riavvia il pannello senza l’opzione e ricarica la pagina. Con `--demo` prevale sempre il profilo sintetico. La vista non invia comandi. Usa solo il flusso e il rilievo già caricati da Configurazione. Non richiede HA.
-
-Il numero nella casa è il nominale normale. Le richieste CR1 sono separate e scadono dopo 120 s. Se il flusso manca per 16 s le misure scompaiono. Curva e fasce indicative si riferiscono all’ultimo rilievo caricato, valido per 25 ore. Ricarica la pagina per acquisire un rilievo più recente. Il confronto storico non cambia la sorgente del display. Apri la guida per fonte e ora. Verifica il programma attivo sul dispositivo.
-
-### Fase 5 · Programmi e stati
-
-Da Riscaldamento, Acqua calda e Impianto scegli un giorno. Da Informazioni apri direttamente il grafico del giorno della centralina, oppure lunedì se l’ora manca. Le frecce orizzontali cambiano giorno, quelle verticali selezionano una fascia. La linea gialla indica l’ora letta da 08E0. Le righe sovrapposte non stabiliscono priorità. Non si presume un regime negli intervalli vuoti.
-
-CR1 e ACS usano il rilievo giornaliero. Il ricircolo usa l’ultima settimana WO1C valida per 25 ore. Accumulo, elettrico e rumore mostrano solo il lunedì del riferimento datato facoltativo. Anche i punti della curva sono datati. I consensi 6015 e 7902 sono separati dalle uscite comuni 0488 e 0489. B000 e le richieste 1180 e 1185 sono codici. Le richieste e il nominale ACS attivo scadono dopo 180 s. Per gli stati non confermati consulta la centralina.
-
-### Fase 6 · Diagnostica e avvisi
-
-Apri Diagnostica dal display oppure tieni premuto ? nella schermata base. Con ◀ e ▶ scorri sei pagine. ▼ passa al circuito frigorifero e da lì agli utilizzatori. Le letture possono riferirsi a istanti diversi. Un trattino indica un dato assente, scaduto o non valido. Le percentuali degli attuatori prive di riscontro sono escluse.
-
-Avvisi usa lo stesso stato di Messaggi. I blocchi 0700, 0704 e 0708 devono essere disponibili e recenti. Il primo byte di 0710 è mostrato separatamente come ultimo codice in memoria, anche dopo il rientro. In Dettaglio scorri fino a 20 codici con ▲ e ▼. Il collegamento a Messaggi apre la cronologia in una nuova scheda del pannello. Verifica gli avvisi sulla centralina. Nessuna conferma, cancellazione o modifica è disponibile.
-
-### Fase 7 · Protocollo, impostazioni e guida
-
-In Informazioni → Protocollo d’esercizio usa ▲▼ per la settimana, ◀▶ per quattro righe, OK o tocco per il dettaglio. Con ? leggi la guida della pagina. Con ↩ torni alla selezione. CW è il numero di settimana visualizzato. La data in giallo indica quando sono state osservate le righe. Non è confermato l’anno delle settimane né il significato specifico dei canali. Non vengono calcolati totali o ricostruite settimane mancanti.
-
-In Impostazioni solo Ora/data usa il registro 08E0. Lingua, unità, nome e livelli descrittivi del display fisico provengono dal rilievo. La lingua di OptoBerry resta indipendente. Nessun comando di modifica o ripristino.
-
-Con --live-display è possibile fornire il file facoltativo /etc/optoberry/display-observations.json, separato da display-reference.json. Conservarlo fuori dal repository. I dati ammessi, compreso il nome del circuito, saranno visibili a chi accede a Configurazione. Ricaricare la pagina dopo un aggiornamento. Esempio sintetico con una riga nell’ordine CW, T.in °C, T.out °C, HP1 h, HP2 h, AC h, NC h
-
-```json
-{"day":"2025-01-06","weeks":[[1,6.5,4.5,24,0,1,0]],"settings":{"language":"EN","unit":"C","contrast":"middle","control":"above","saver":"below","circuit":"HC 1"}}
-```
-
-Data ISO obbligatoria. Sono ammessi fino a 53 numeri di settimana distinti, mantenuti nell’ordine fornito. Una riga non valida esclude la tabella completa. Le preferenze si verificano separatamente. I livelli below, middle e above descrivono la posizione rispetto alla metà. Un dato assente resta indisponibile. Rimuovere il riferimento dalla configurazione locale e ricaricare per tornare alla vista senza rilievi.
+Per tornare alla rc.4 ripristina il pannello completo e le unità della stessa versione, compresi gli eventuali override originali. Segui la [procedura di ripristino](upgrade.md#ripristino).

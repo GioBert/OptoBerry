@@ -2,17 +2,55 @@
 
 ## Italiano
 
-- [Display Vitotronic](docs/diagnostics.md#display-vitotronic) in sola lettura, facoltativo sul pannello reale. Diagnostica, avvisi, programmi, guida e protocollo datato. Demo sintetica separata.
-- [Home Assistant](docs/quickstart.md#segnali-dellimpianto) mantiene 23 entità di base e passa da 44 a 47 nel profilo completo. I nuovi segnali sono indicativi.
-- Il lettore continua i controlli durante la scansione giornaliera. MQTT distingue gli obiettivi appena confermati da quelli riutilizzati entro 120 secondi.
-- La candidata è stata provata in isolamento. Mantieni separati dati locali e configurazioni reali.
+### Display Vitotronic e nuove funzionalità Home Assistant
+
+[Esplora la demo](README.md#prova-la-demo) dal computer o dallo smartphone. Il [display Vitotronic](docs/display.md) è sperimentale, facoltativo e in sola lettura. Puoi consultare temperature, curva di riscaldamento, orari, diagnostica e avvisi. La guida indica l’origine dei dati. Il protocollo d’esercizio usa osservazioni datate, quando disponibili.
+
+![Display Vitotronic con dati simulati](images/vitotronic-it.png)
+
+### Home Assistant
+
+Il profilo base mantiene 23 entità. Il completo passa da 44 a **47**, conservando gli identificativi esistenti. Tre nuovi sensori binari aiutano a interpretare l’impianto.
+
+| Segnale | Come leggerlo |
+|---|---|
+| Comando pompa CR1 | La regolazione richiede la pompa del circuito di riscaldamento. La portata non è misurata. |
+| Accumulo sbrinamento | La regolazione segnala l’uso dell’accumulo per lo sbrinamento. |
+| Possibile sbrinamento | Il segnale dell’accumulo e il compressore sono attivi insieme. Verifica lo sbrinamento sulla centralina. |
+
+Il lettore continua i controlli incrociati durante la scansione giornaliera. [MQTT Discovery](docs/quickstart.md#segnali-dellimpianto) aggiunge agli obiettivi di mandata e ambiente l’ora di conferma, l’età e l’indicazione di riuso. Un valore riutilizzato scade dopo 120 secondi dalla conferma originale.
+
+### Prima di aggiornare
+
+Candidata per Vitocal 200-S con Vitotronic WO1C 204D. Pacchetto provato in isolamento con servizi simulati. I test sull’impianto reale riguardano versioni precedenti. Salva configurazione, dati e Discovery prima di seguire la [guida dalla rc.4](docs/upgrade.md).
+
+[README](README.md) · [Dizionario dei registri](wo1c/KNOWLEDGE.md) · [Fonti](NOTICE.md)
 
 ## English
 
-- [Read-only Vitotronic display](docs/diagnostics.en.md#vitotronic-display), optional on a real panel. Diagnostics, alerts, schedules, help and dated observations. Separate synthetic demo.
-- [Home Assistant](docs/quickstart.en.md#plant-signals) keeps 23 base entities and expands from 44 to 47 in the full profile. The new signals are indicative.
-- The reader continues cross-checks during daily surveys. MQTT distinguishes new targets from values reused within 120 seconds.
-- Tested in isolation. Keep local observations and real settings private.
+### Vitotronic display and new Home Assistant features
+
+[Try the demo](README.en.md#try-the-demo) on a computer or phone. The [Vitotronic display](docs/display.en.md) is experimental, optional and read only. Browse temperatures, the heating curve, schedules, diagnostics and alerts. Contextual help identifies data sources. The operating log uses dated observations when available.
+
+![Vitotronic display with simulated data](images/vitotronic-en.png)
+
+### Home Assistant
+
+The base profile keeps 23 entities. The full profile grows from 44 to **47** with existing identifiers preserved. Three new binary sensors help interpret system activity.
+
+| Signal | Meaning |
+|---|---|
+| HC1 pump command | The controller requests the heating circuit pump. Flow is not measured. |
+| Defrost buffer | The controller signals buffer use for defrosting. |
+| Possible defrost | Both the buffer signal and compressor are active. Verify defrosting on the controller. |
+
+The reader continues cross-checks during the daily survey. [MQTT Discovery](docs/quickstart.en.md#plant-signals) adds confirmation time, age and reuse status to flow and room targets. A reused value expires 120 seconds after the original confirmation.
+
+### Before upgrading
+
+Release candidate for Vitocal 200-S with Vitotronic WO1C 204D. Package tested in isolation with simulated services. On-site tests covered previous versions. Back up settings, data and Discovery messages before following the [upgrade guide from rc.4](docs/upgrade.en.md).
+
+[README](README.en.md) · [Register dictionary](wo1c/KNOWLEDGE.md) · [Sources](NOTICE.md)
 
 ---
 

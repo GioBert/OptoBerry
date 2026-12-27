@@ -1,5 +1,7 @@
 # Install on a new Raspberry Pi
 
+**Already using rc.4?** [Upgrade and rollback](upgrade.en.md)
+
 [Italiano](quickstart.md) · [Home](../README.en.md)
 
 ## 1. Check hardware

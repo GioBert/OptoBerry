@@ -1,5 +1,7 @@
 # Gestione di OptoBerry 0.5.2
 
+**Hai già la rc.4?** [Aggiornamento e ripristino](upgrade.md)
+
 [Prima installazione e Discovery](quickstart.md)
 
 [English](operations.en.md) · [Progetto](../README.md)

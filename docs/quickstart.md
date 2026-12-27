@@ -1,5 +1,7 @@
 # Installazione su un Raspberry Pi nuovo
 
+**Hai già la rc.4?** [Aggiornamento e ripristino](upgrade.md)
+
 [English](quickstart.en.md) · [Inizio](../README.md)
 
 ## 1. Verifica l’hardware

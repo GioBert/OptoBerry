@@ -1,6 +1,6 @@
 # OptoBerry
 
-Italiano · [English](README.en.md) · **0.5.2-rc.1** · [Avvisi](docs/alerts.md) · [Novità](CHANGELOG.md) · [Installazione](docs/quickstart.md)
+Italiano · [English](README.en.md) · **0.5.2-rc.1** · [Display Vitotronic](#esplora-il-display-vitotronic) · [Avvisi](docs/alerts.md) · [Novità](CHANGELOG.md) · [Installazione](docs/quickstart.md)
 
 **OptoBerry collega la tua pompa di calore Vitocal a Home Assistant** tramite un Raspberry Pi e un cavo Optolink. Dal pannello puoi vedere se l’impianto sta riscaldando la casa o preparando l’acqua calda, controllare gli orari e consultare i consumi stimati del compressore.
 
@@ -77,9 +77,23 @@ Dal pannello, seleziona il logo OptoBerry per aprire il progetto su GitHub in un
 | [Configurazione](docs/configuration.md) | Consulta le [temperature impostate e le fasce orarie](images/schedule.png). |
 | [Sistema](docs/diagnostics.md#consultazione) | Cerca un parametro per nome o indirizzo e apri i dettagli tecnici. |
 
-### Esplora il display Vitotronic
+## Esplora il display Vitotronic
 
-Nella demo apri [Configurazione → Display Vitotronic](http://127.0.0.1:8787/configuration#display). Puoi sfogliare orari, diagnostica e avvisi senza inviare comandi. Sull’impianto reale il display è [facoltativo](docs/diagnostics.md#display-vitotronic).
+**Ritrova sul computer o sullo smartphone i menu della tua pompa di calore.**
+
+Consulta temperature, programmi orari, curva di riscaldamento, diagnostica e avvisi in un’interfaccia ispirata alla regolazione Vitotronic.
+
+![Display Vitotronic con temperatura esterna, temperatura impostata e mandata](images/vitotronic-it.png)
+
+*Display Vitotronic WO1C con dati simulati.*
+
+Dopo aver avviato la demo, apri [Configurazione → Display Vitotronic](http://127.0.0.1:8787/configuration#display) sullo stesso computer. Non serve collegare la pompa di calore.
+
+> **Funzionalità sperimentale · Sola lettura**
+>
+> Puoi esplorare i menu senza modificare le impostazioni della pompa di calore. Alcune funzioni sono ancora in sviluppo.
+
+[Vista su smartphone](images/vitotronic-mobile-it.png) · [Come attivare il display sull’impianto reale](docs/display.md#attivazione-sul-raspberry-pi)
 
 ## Collega il tuo impianto
 

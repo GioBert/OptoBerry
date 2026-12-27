@@ -1,6 +1,6 @@
 # OptoBerry
 
-[Italiano](README.md) · English · **0.5.2-rc.1** · [Alerts](docs/alerts.en.md) · [Changes](CHANGELOG.md) · [Installation](docs/quickstart.en.md)
+[Italiano](README.md) · English · **0.5.2-rc.1** · [Vitotronic display](#explore-the-vitotronic-display) · [Alerts](docs/alerts.en.md) · [Changes](CHANGELOG.md) · [Installation](docs/quickstart.en.md)
 
 **OptoBerry connects your Vitocal heat pump to Home Assistant** using a Raspberry Pi and an Optolink cable. See whether your system is heating your home or preparing hot water, check schedules and track the compressor’s estimated electricity use.
 
@@ -77,9 +77,23 @@ Select the OptoBerry logo in the panel to open the project on GitHub in a new ta
 | [Configuration](docs/configuration.en.md) | Check [target temperatures and schedules](images/schedule.png). |
 | [System](docs/diagnostics.en.md#views) | Find a parameter by name or address and open its technical details. |
 
-### Explore the Vitotronic display
+## Explore the Vitotronic display
 
-In the demo, open [Configuration → Vitotronic display](http://127.0.0.1:8787/configuration#display). Browse schedules, diagnostics and alerts without sending commands. On real systems the display is [optional](docs/diagnostics.en.md#vitotronic-display).
+**Browse familiar heat pump menus on your computer or phone.**
+
+Check temperatures, schedules, the heating curve, diagnostics and alerts in an interface inspired by the Vitotronic controller.
+
+![Vitotronic display showing the outdoor temperature, room setpoint and flow temperature](images/vitotronic-en.png)
+
+*Vitotronic WO1C display with simulated data.*
+
+After starting the demo, open [Configuration → Vitotronic display](http://127.0.0.1:8787/configuration#display) on the same computer. You can try it without connecting a heat pump.
+
+> **Experimental feature · Read only**
+>
+> Browsing the menus leaves your heat pump settings unchanged. Some features are still in development.
+
+[Mobile view](images/vitotronic-mobile-en.png) · [How to enable the display on a real system](docs/display.en.md#enable-on-raspberry-pi)
 
 ## Connect your heat pump
 
