@@ -27,7 +27,7 @@ from panel_demo import samples
 from wo1c_live import demo
 import json,time
 t=int(time.time())
-rows={k:dict(utc=t,value=v,unit=u,raw=r) for k,(_,v,u,_,r) in samples(t).items()}
+rows={k:dict(utc=t,value=v,unit=u,raw=r,quality=q) for k,(_,v,u,q,r) in samples(t).items()}
 for name,data in [('latest',rows),('wo1c',demo(t))]:
     with open('/run/optoberry/'+name+'.json','w') as f:json.dump(data,f)
 PY
@@ -50,14 +50,26 @@ env=jinja2.Environment(undefined=jinja2.StrictUndefined)
 env.filters['to_json']=json.dumps
 def render(t):return env.from_string(t).render(value_json=data)
 docs=discovery(True)
-assert len(docs)==44
+assert len(docs)==47
 for doc in docs.values():
     assert render(doc['value_template']) not in ('','None')
     for a in doc.get('availability',[]):
         if 'value_template' in a:assert render(a['value_template'])=='online'
     if 'json_attributes_template' in doc:
-        week=json.loads(render(doc['json_attributes_template']))
-        assert len(week)==7 and week['lun']['unresolved']==[]
+        attrs=json.loads(render(doc['json_attributes_template']))
+        if doc['device_class']=='timestamp':
+            assert len(attrs)==7 and attrs['lun']['unresolved']==[]
+        else:
+            assert 0 <= attrs['age_s'] <= 120 and attrs['reused'] is False
+from wo1c_discovery import plant_discovery
+binary=plant_discovery()
+assert len(binary)==3
+for topic,doc in binary.items():
+    assert docs[topic]==doc
+    assert render(doc['value_template']) in ('ON','OFF')
+for missing in ({}, {'plant':dict.fromkeys(data['plant'])}):
+    for doc in binary.values():
+        assert env.from_string(doc['availability'][1]['value_template']).render(value_json=missing)=='offline'
 from alerts import current, discovery as alert_docs, BLOCKS
 rows={k:dict(utc=10, raw='00'*32) for k in BLOCKS}
 rows['0700']['raw']=(1<<170).to_bytes(32,'little').hex()
@@ -67,7 +79,7 @@ assert [render(c['value_template']) for c in alert_docs().values()]==[
 data['alert']=current(rows,100)
 for c in alert_docs().values():
     assert render(c['availability'][1]['value_template'])=='offline'
-print('TLS telemetry and 44 templates OK')
+print('TLS telemetry and 47 templates OK')
 PY
 kill -TERM "$pub"
 wait "$pub"

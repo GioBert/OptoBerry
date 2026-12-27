@@ -98,8 +98,44 @@ def display_reference(path):
         return None
 
 
+def display_observations(path):
+    """Validate an optional transcription, independent of telemetry and curve data."""
+    from datetime import date
+    import re
+    try:
+        with path.open('rb') as stream:
+            raw = stream.read(32769)
+        if len(raw) > 32768:
+            return None
+        data = json.loads(raw)
+        day = date.fromisoformat(data['day']).isoformat()
+    except (OSError, KeyError, TypeError, ValueError, RecursionError):
+        return None
+    result = dict(day=day)
+    rows = data.get('weeks')
+    if isinstance(rows, list) and 0 < len(rows) <= 53:
+        seen = set()
+        for row in rows:
+            if not (isinstance(row, list) and len(row) == 7
+                    and type(row[0]) is int and 1 <= row[0] <= 53 and row[0] not in seen
+                    and all(type(x) in (float, int) and -100 <= x <= 150 for x in row[1:3])
+                    and all(type(x) is int and 0 <= x <= 169 for x in row[3:])):
+                break
+            seen.add(row[0])
+        else:
+            result['weeks'] = rows
+    fields = data.get('settings')
+    if isinstance(fields, dict):
+        patterns = dict(language='[A-Z]{2}', unit='[CF]', circuit=r'[\w .-]{1,24}',
+                        **dict.fromkeys(('contrast', 'control', 'saver'), 'below|middle|above'))
+        result['settings'] = {k: fields[k] for k, pattern in patterns.items()
+                              if isinstance(fields.get(k), str) and re.fullmatch(pattern, fields[k])}
+    return result
+
+
 class Panel:
-    def __init__(self, demo=False):
+    def __init__(self, demo=False, *, live_display=False):
+        self.live_display = live_display and not demo
         self.demo = demo
         self.clients = set()
         self.current = {}
@@ -190,7 +226,15 @@ class Panel:
                           electric=[[420, 540, 1]], heating=[[420, 1200, 2]],
                           water=[[420, 1200, 2]], loop=[[0, 1440, 3]])
                      if self.demo else display_reference(initial.with_name('display-reference.json')))
-        return web.json_response(dict(display=reference, circulation=circulation, model='WO1C 204D', version='0.5.1', demo=self.demo,
+        observations = None
+        if self.demo:
+            observations = dict(day='2025-01-06',
+                                weeks=[[i, i/2-5, i/2-7, 54-i, 0, i%3, 0] for i in range(52,0,-1)],
+                                settings=dict(language='EN', unit='C', circuit='HC 1',
+                                              contrast='middle', control='above', saver='below'))
+        elif self.live_display:
+            observations = display_observations(initial.with_name('display-observations.json'))
+        return web.json_response(dict(observations=observations, liveDisplay=self.live_display, display=reference, circulation=circulation, model='WO1C 204D', version='0.5.2', demo=self.demo,
                                       catalog=items, archive=archive, baseline=baseline, now=now))
 
     async def energy(self, request):
@@ -265,11 +309,11 @@ async def exchange(args):
         await writer.wait_closed()
 
 
-def create(demo=False):
-    panel = Panel(demo)
+def create(demo=False, *, live_display=False):
+    panel = Panel(demo, live_display=live_display)
     app = web.Application(middlewares=[local], client_max_size=1024)
     app.on_response_prepare.append(headers)
-    if demo:
+    if demo or panel.live_display:
         async def display_asset(request):
             return web.FileResponse(ROOT / ('display.' + request.match_info['ext']))
         app.router.add_get('/display.{ext:js|css}', display_asset)
@@ -285,6 +329,7 @@ def create(demo=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--demo', action='store_true')
+    parser.add_argument('--live-display', action='store_true', help='Enable the read-only WO1C display')
     args = parser.parse_args()
-    web.run_app(create(args.demo), host='127.0.0.1', port=8787, access_log=None,
+    web.run_app(create(args.demo, live_display=args.live_display), host='127.0.0.1', port=8787, access_log=None,
                 shutdown_timeout=2, handler_cancellation=True)

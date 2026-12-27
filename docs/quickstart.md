@@ -60,4 +60,23 @@ python3 -B src/mqtt_examples.py base > ~/discovery-base.json
 python3 -B src/mqtt_examples.py all > ~/discovery-all.json
 ```
 
-Scegli **un solo** JSON. Base offre 23 sensori. All ne offre 44 con l’estensione WO1C. Il generatore funziona offline. Verifica che in Home Assistant MQTT Discovery sia attivo con prefisso homeassistant. Controlla gli ID prima di pubblicare. Da un client MQTT separato e autorizzato pubblica ogni valore come JSON sul topic indicato dalla relativa chiave, con retain e QoS 1. Non inviare il file intero a un unico topic. Lo stato su optoberry/v1/state è transitorio. La disponibilità su optoberry/v1/availability è persistente. Verifica letture e orari. Per il rientro ferma e disabilita optoberry-mqtt e invia un messaggio vuoto con retain solo ai topic Discovery creati da te.
+Scegli **un solo** JSON. Base offre 23 sensori. All ne offre 47 con l’estensione WO1C. Il generatore funziona offline. Verifica che in Home Assistant MQTT Discovery sia attivo con prefisso homeassistant. Controlla gli ID prima di pubblicare. Da un client MQTT separato e autorizzato pubblica ogni valore come JSON sul topic indicato dalla relativa chiave, con retain e QoS 1. Non inviare il file intero a un unico topic. Lo stato su optoberry/v1/state è transitorio. La disponibilità su optoberry/v1/availability è persistente. Verifica letture e orari. Per il rientro ferma e disabilita optoberry-mqtt e invia un messaggio vuoto con retain solo ai topic Discovery creati da te.
+
+## Segnali dell’impianto
+
+Il profilo completo aggiunge tre sensori binari in sola lettura rispetto alla rc.4. Il profilo di base resta invariato.
+
+| Nome | Cosa indica |
+|---|---|
+| Comando pompa CR1 | La regolazione richiede la pompa del circuito di riscaldamento. La portata non è misurata. |
+| Accumulo sbrinamento | La regolazione segnala l’uso dell’accumulo per lo sbrinamento. |
+| Possibile sbrinamento | Il segnale dell’accumulo e il compressore risultano attivi insieme. Verifica sul display prima di trarre conclusioni. |
+
+Se un dato necessario manca o è scaduto, lo stato è indisponibile. Un obiettivo di temperatura può mantenere l’ultima conferma per un massimo di 120 secondi. Controlla l’età e il riuso negli attributi.
+
+<details>
+<summary>Aggiornamento da 44 a 47 entità</summary>
+
+Conserva i messaggi Discovery precedenti. Genera il profilo completo con il comando precedente e confronta i topic e gli identificativi. Aggiorna i due obiettivi e aggiungi i tre nuovi topic binari solo dopo aver aggiornato il pubblicatore. Se sono già presenti, verifica gli identificativi prima di sostituirli. Per tornare indietro ripristina i messaggi modificati e ritira solo i topic appena aggiunti. Consulta i [dettagli MQTT](../wo1c/README.md#ob-011--mqtt).
+
+</details>

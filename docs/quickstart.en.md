@@ -60,4 +60,23 @@ python3 -B src/mqtt_examples.py base > ~/discovery-base.json
 python3 -B src/mqtt_examples.py all > ~/discovery-all.json
 ```
 
-Choose **one** JSON file. Base provides 23 sensors. All provides 44 with the WO1C extension. The generator is offline. Verify MQTT Discovery is enabled in Home Assistant and the prefix is homeassistant. Check IDs before publishing. Using a separate authorized MQTT client, publish each object's value as JSON to its key (topic), retained, QoS 1. Never publish the whole file to a single topic. State on optoberry/v1/state is transient. Availability on optoberry/v1/availability is retained. Verify readings and timestamps. To withdraw, stop and disable optoberry-mqtt and send an empty retained payload only to the Discovery topics you created.
+Choose **one** JSON file. Base provides 23 sensors. All provides 47 with the WO1C extension. The generator is offline. Verify MQTT Discovery is enabled in Home Assistant and the prefix is homeassistant. Check IDs before publishing. Using a separate authorized MQTT client, publish each object's value as JSON to its key (topic), retained, QoS 1. Never publish the whole file to a single topic. State on optoberry/v1/state is transient. Availability on optoberry/v1/availability is retained. Verify readings and timestamps. To withdraw, stop and disable optoberry-mqtt and send an empty retained payload only to the Discovery topics you created.
+
+## Plant signals
+
+The full profile adds three read-only binary sensors compared with rc.4. The base profile stays unchanged.
+
+| Name | What it means |
+|---|---|
+| Heating pump command | The controller requests the heating circuit pump. This does not measure flow. |
+| Defrost buffer | The controller signals buffer use for defrosting. |
+| Possible defrost | Both the buffer signal and the compressor are active. Check the controller display before drawing conclusions. |
+
+A missing or stale input makes the corresponding sensor unavailable. A temperature target may reuse its last confirmation for up to 120 seconds. Check its age and reuse attributes.
+
+<details>
+<summary>Upgrading from 44 to 47 entities</summary>
+
+Save existing Discovery messages. Generate the full profile as shown above and compare topics and identifiers. After updating the publisher, update the two temperature targets and add the three new binary topics. If already present, check identifiers before replacing them. To revert, restore changed messages and withdraw only newly added topics. See [MQTT details](../wo1c/README.en.md#ob-011--mqtt).
+
+</details>

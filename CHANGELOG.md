@@ -1,3 +1,21 @@
+# OptoBerry · 0.5.2-rc.1
+
+## Italiano
+
+- [Display Vitotronic](docs/diagnostics.md#display-vitotronic) in sola lettura, facoltativo sul pannello reale. Diagnostica, avvisi, programmi, guida e protocollo datato. Demo sintetica separata.
+- [Home Assistant](docs/quickstart.md#segnali-dellimpianto) mantiene 23 entità di base e passa da 44 a 47 nel profilo completo. I nuovi segnali sono indicativi.
+- Il lettore continua i controlli durante la scansione giornaliera. MQTT distingue gli obiettivi appena confermati da quelli riutilizzati entro 120 secondi.
+- La candidata è stata provata in isolamento. Mantieni separati dati locali e configurazioni reali.
+
+## English
+
+- [Read-only Vitotronic display](docs/diagnostics.en.md#vitotronic-display), optional on a real panel. Diagnostics, alerts, schedules, help and dated observations. Separate synthetic demo.
+- [Home Assistant](docs/quickstart.en.md#plant-signals) keeps 23 base entities and expands from 44 to 47 in the full profile. The new signals are indicative.
+- The reader continues cross-checks during daily surveys. MQTT distinguishes new targets from values reused within 120 seconds.
+- Tested in isolation. Keep local observations and real settings private.
+
+---
+
 # OptoBerry · 0.5.1-rc.4
 
 ## Italiano

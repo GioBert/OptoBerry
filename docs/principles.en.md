@@ -71,3 +71,31 @@ Keep personal and household data, raw records, exports, credentials, images of t
 ## OB-012 · rc.4 · Project link
 
 Panel users can reach guides and updates through both the OptoBerry symbol and name. Existing footer links remain available. The logo opens the repository in a separate tab without sending a referrer. No remote resource is required on load. Check the target, keyboard access, IT/EN labels and mobile layout on all pages. Readings, history and automations are unaffected.
+
+## OB-011 · 26 December 2026 · MQTT continuity
+
+Share idle reader time between the daily survey and WO1C reads. Retry inconsistent pairs early. Keep the last confirmed MQTT target per field for up to 120 seconds with original timestamp, age and reuse flag. Never extend expiry to conceal gaps. No history rewrite or new controller addresses or commands. Expose read-only binary states from the P300 plan and panel logic. 048D is the HC1 command, not verified flow. 04C6 is a buffer signal. Together with active 0480 it suggests possible defrost only. Italian HA names, unchanged UI. Test expiry, partial results, concurrent survey, Discovery, recovery and live continuity.
+
+## OB-013 · 27 December 2026 · One codebase · Approved
+
+Production and GitHub must derive from the same versioned codebase. Maintaining two copies by hand risks losing fixes and makes results hard to reproduce. The deployed version may lead or lag the public release if its commit and any pending changes are recorded. Bring urgent fixes back to the shared codebase with a test.
+
+Use configuration and profiles for installation differences, such as enabling an MQTT profile. Share features, synthetic examples, tests and guides in Italian and English. Keep actual settings, secrets, personal data, captures, photos, manufacturer documents and confidential research separate. OB-010 governs knowledge sharing.
+
+During reconciliation, finish and document ongoing work before integrating one feature at a time. Preserve concurrent changes and check installation, readings, history, the panel and affected automations. Record version, results and rollback steps. This development decision makes no runtime changes. Sources include the rc.4 review and the maintainer’s decision. The next version is still open.
+
+## OB-009 · Vitotronic display · Phase 4
+
+Opt into a read-only view in Configuration. Use the existing stream for measurements, settings and confirmed targets and the latest daily survey for curve settings and schedules. Avoid serial load, mixing demo and actual data or showing unconfirmed states. Test per-field expiry, stream loss and recovery, demo isolation, navigation without commands and disabling without reader changes.
+
+### OB-009 · Phase 5 · Schedules and status
+
+Two read-only schedule paths, a day selector and direct access from Information. Distinguish overlapping periods, controller time and dated observations. Never extrapolate Monday to other days. Keep permissions, outputs and demands separate without inferring modes from uncertain codes. Test seven days, partial data, expiry, overlaps and navigation without additional requests.
+
+### OB-009 · Phase 6 · Diagnostics and alerts
+
+Inspect generators, loads and refrigerant data from existing measurements. Expose OB-006 alerts in the display and distinguish the first stored byte of 0710 from current signal bits. Avoid unverified mappings, extra queries, acknowledgement and reset. Test active and cleared AA, stale data, other codes, compressor on and off, sources and back navigation.
+
+### OB-009 · Phase 7 · Operating log, settings and help
+
+Allow an optional dated observation of the controller log and preferences. Never reconstruct weeks from counters or infer a year or operating mode. Only date and time in settings come from the stream. Provide contextual help without editors, resets or device operations. Test navigation, missing data, isolation from local data, stale clock, languages and the absence of commands.

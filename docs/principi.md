@@ -80,3 +80,31 @@ Tenere fuori da Git e dai pacchetti pubblici dati personali, informazioni domest
 ## OB-012 · rc.4 · Collegamento al progetto
 
 Chi consulta il pannello può raggiungere guide e aggiornamenti selezionando simbolo o nome OptoBerry. Il collegamento testuale nel piè di pagina resta disponibile dove presente. Il logo apre la repository in una scheda separata senza trasmettere il referrer. Nessuna risorsa remota è necessaria al caricamento. Verificare destinazione, tastiera, etichetta IT/EN e layout mobile su tutte le pagine. Nessun effetto su letture, storico o automazioni.
+
+## OB-011 · 26 dicembre 2026 · Continuità MQTT
+
+Per chi usa Home Assistant, alternare le letture WO1C con la scansione giornaliera nei tempi liberi del lettore, senza cambiare indirizzi o comandi. Riprovare presto le coppie discordanti. Conservare per ciascun obiettivo MQTT l’ultima conferma con istante originale per massimo 120 s. Indicare età e riuso. Non prolungare la scadenza per coprire un’interruzione. Nessuna riscrittura dello storico. Esportare tre stati binari in sola lettura dal piano P300 e dalla logica del pannello. 048D indica il comando CR1, la portata resta ignota. 04C6 riguarda l’accumulo. Con 0480 attivo indica solo possibile sbrinamento. Nomi italiani per HA, interfaccia invariata. Provare dati scaduti, parziali, scansione concorrente, Discovery, ripristino e continuità reale.
+
+## OB-013 · 27 dicembre 2026 · Una sola base di codice · Approvata
+
+Produzione e GitHub devono derivare dalla stessa base versionata. Due copie mantenute a mano rischiano di perdere correzioni e rendono difficile riprodurre i risultati. La versione installata può precedere o seguire quella pubblicata se è identificabile dal commit e dalle modifiche ancora da integrare. Una correzione urgente va riportata nella base comune con un test.
+
+Le differenze fra impianti si gestiscono con configurazioni e profili, per esempio abilitando un profilo MQTT. Si condividono funzionalità, esempi sintetici, test e guide IT/EN. Restano separati configurazioni reali, segreti, dati personali, acquisizioni, foto, documenti dei costruttori e ricerca riservata. Per le conoscenze pubblicabili vale OB-010.
+
+Durante il riallineamento completare e documentare gli interventi in corso prima di integrarli per funzione. Conservare le modifiche concorrenti e verificare installazione, letture, storico, pannello e automazioni interessate. Registrare versione, esiti e ripristino. La decisione riguarda lo sviluppo e non modifica da sola il funzionamento dell’impianto. Riferimenti · revisione della rc.4 e decisione del manutentore. La versione successiva resta da scegliere.
+
+## OB-009 · Display Vitotronic · Fase 4
+
+Abilitare su richiesta una vista di sola lettura in Configurazione. Usare il flusso esistente per misure, nominali e richieste confermate e l’ultima acquisizione giornaliera per curva e fasce. Evitare carico seriale, confusione fra demo e realtà e indicazioni di stato prive di riscontro. Verificare scadenze per campo, perdita e ripresa del flusso, isolamento della demo, navigazione senza comandi e disattivazione senza cambiare il lettore.
+
+### OB-009 · Fase 5 · Programmi e stati
+
+Due percorsi in sola lettura per gli orari, selettore del giorno e consultazione diretta da Informazioni. Distinguere le fasce sovrapposte, il giorno dell’orologio della macchina e i riferimenti datati. Non estendere il lunedì agli altri giorni. Separare consensi, uscite e richieste senza interpretare codici incerti come regimi. Provare sette giorni, dati parziali, scadenze, sovrapposizioni e navigazione senza richieste aggiuntive.
+
+### OB-009 · Fase 6 · Diagnostica e avvisi
+
+Consultare generatori, utilizzatori e circuito frigorifero dalle misure già disponibili. Mostrare le segnalazioni di OB-006 anche nel display e distinguere il primo byte della memoria 0710 dai bit correnti. Evitare attribuzioni non provate, nuove interrogazioni, conferme e ripristini. Provare AA attivo e rientrato, dati scaduti, altri codici, compressore acceso e spento, fonti e ritorno.
+
+### OB-009 · Fase 7 · Protocollo, impostazioni e guida
+
+Rendere consultabile un rilievo facoltativo datato del protocollo e delle preferenze della centralina. Non ricostruire settimane dai contatori né attribuire un anno o un regime ai valori osservati. Leggere solo ora e data dal flusso. Usare guide contestuali, senza editor, ripristini o interventi sul dispositivo. Verificare navigazione, dati mancanti, isolamento dai dati locali, orologio scaduto, lingue e assenza di comandi.

@@ -1,6 +1,6 @@
 # OptoBerry
 
-Italiano · [English](README.en.md) · **0.5.1-rc.4** · [Avvisi](docs/alerts.md) · [Novità](CHANGELOG.md) · [Installazione](docs/quickstart.md)
+Italiano · [English](README.en.md) · **0.5.2-rc.1** · [Avvisi](docs/alerts.md) · [Novità](CHANGELOG.md) · [Installazione](docs/quickstart.md)
 
 **OptoBerry collega la tua pompa di calore Vitocal a Home Assistant** tramite un Raspberry Pi e un cavo Optolink. Dal pannello puoi vedere se l’impianto sta riscaldando la casa o preparando l’acqua calda, controllare gli orari e consultare i consumi stimati del compressore.
 
@@ -77,22 +77,26 @@ Dal pannello, seleziona il logo OptoBerry per aprire il progetto su GitHub in un
 | [Configurazione](docs/configuration.md) | Consulta le [temperature impostate e le fasce orarie](images/schedule.png). |
 | [Sistema](docs/diagnostics.md#consultazione) | Cerca un parametro per nome o indirizzo e apri i dettagli tecnici. |
 
+### Esplora il display Vitotronic
+
+Nella demo apri [Configurazione → Display Vitotronic](http://127.0.0.1:8787/configuration#display). Puoi sfogliare orari, diagnostica e avvisi senza inviare comandi. Sull’impianto reale il display è [facoltativo](docs/diagnostics.md#display-vitotronic).
+
 ## Collega il tuo impianto
 
 **Controlla prima il modello della regolazione.** La configurazione di riferimento usa una Vitocal 200-S con Vitotronic WO1C 204D. Con un modello diverso, verifica la compatibilità prima di collegare il lettore.
 
 1. **Prepara il Raspberry Pi.** Segui la [guida di installazione](docs/quickstart.md) per collegare il cavo Optolink e avviare le letture.
 2. **Controlla i primi dati.** Apri il pannello e confronta le temperature con quelle sul display della pompa di calore.
-3. **Aggiungi Home Assistant, se vuoi.** Tramite MQTT puoi usare 23 entità di base oppure 44 in totale con il [profilo WO1C](wo1c/README.md).
+3. **Aggiungi Home Assistant, se vuoi.** Tramite MQTT puoi usare 23 entità di base oppure 47 in totale con il [profilo WO1C](wo1c/README.md). [Scopri i tre nuovi segnali](docs/quickstart.md#segnali-dellimpianto).
 
 <details>
-<summary><strong>Requisiti tecnici e limiti della rc.4</strong></summary>
+<summary><strong>Requisiti tecnici e limiti della rc.1</strong></summary>
 
 - Il sistema di riferimento usa un Raspberry Pi 3 con DietPi ARM64 e un solo adattatore USB CH340. Il lettore acquisisce 51 canali.
 - Il profilo esteso richiede la revisione `204d041a0000044e`. Verificala prima di attivarlo.
 - Ogni server MQTT gestisce un solo impianto con questa versione. OptoBerry pubblica dati e non accetta comandi tramite MQTT.
 - La scrittura locale è sperimentale, disabilitata per impostazione predefinita e provata solo in simulazione.
-- Abbiamo collaudato la rc.4 in ambiente isolato. Le prove sull’impianto reale riguardano versioni precedenti del lettore e del pannello.
+- Abbiamo collaudato la rc.1 in ambiente isolato. Le prove sull’impianto reale riguardano versioni precedenti del lettore e del pannello.
 
 </details>
 

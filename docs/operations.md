@@ -1,4 +1,4 @@
-# Gestione di OptoBerry 0.5.1
+# Gestione di OptoBerry 0.5.2
 
 [Prima installazione e Discovery](quickstart.md)
 

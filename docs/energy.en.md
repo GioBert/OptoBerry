@@ -1,6 +1,6 @@
 # Energy · Domestic hot water and space heating
 
-**0.5.1** · Read the totals and coverage together. Move the chart cursor to inspect the tank temperature and charging periods. Gaps indicate missing samples. Expand the details for estimates and calculations.
+**0.5.2** · Read the totals and coverage together. Move the chart cursor to inspect the tank temperature and charging periods. Gaps indicate missing samples. Expand the details for estimates and calculations.
 
 [Italiano](energy.md) · [Diagnostics](diagnostics.en.md)
 

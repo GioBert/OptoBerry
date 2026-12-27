@@ -134,6 +134,16 @@ function setup(d){
  if(Object.keys(d.baseline).length){sets.push(d.baseline);titles.push(t('Riferimento · |Reference · ')+date(Math.max(...times(d.baseline))))}
 
  if(d.demo)$('lock').textContent='DEMO · '+$('lock').textContent;
+ if(d.demo===true||(d.demo===false&&d.liveDisplay===true)){
+  const mount=()=>window.mountDisplay(d);
+  if(window.mountDisplay)mount();
+  else{
+   const css=document.createElement('link');
+   css.rel='stylesheet';css.href='/display.css';document.head.append(css);
+   const script=document.createElement('script');
+   script.src='/display.js';script.onload=mount;document.head.append(script);
+  }
+ }
  if(!sets.length){$('status').textContent=t('Nessuna acquisizione. Riprova dopo il primo ciclo.|No snapshots. Retry after the first cycle.');return}
  for(const side of ['left','right']){
   titles.forEach((v,i)=>$(side).add(new Option(v,i)));
@@ -219,16 +229,6 @@ function setup(d){
   }
   download('\uFEFF'+lines.map(row=>row.map(quote).join(';')).join('\r\n'),'csv');
  };
- if(d.demo===true){
-  const mount=()=>window.mountDisplay(d);
-  if(window.mountDisplay)mount();
-  else{
-   const css=document.createElement('link');
-   css.rel='stylesheet';css.href='/display.css';document.head.append(css);
-   const script=document.createElement('script');
-   script.src='/display.js';script.onload=mount;document.head.append(script);
-  }
- }
  $('vtOpen').onclick=()=>location.hash='vitotronic';
  $('vtOld').onclick=()=>location.hash='registers';
  window.addEventListener('hashchange',render);
@@ -241,7 +241,7 @@ fetch('/settings.json').then(r=>{if(!r.ok)throw Error();return r.json()}).then(s
 // WO1C expanded menu. Daily snapshots, live events and dated observations
 // have independent lifetimes and must never fill in for each other.
 const vtSections=['Riscaldamento|Heating','Acqua calda|Hot water','Impianto|System','Informazioni|Information'];
-let vtSection=0,vtPaint,vtTimer,vtSamples={},vtPacket;
+let vtSection=0,vtPaint,vtTimer,vtSamples={},vtPacket,vtReceived;
 const vtNum=x=>x.toLocaleString(locale);
 function vtPair(parent,label,text){
  const row=node(parent,'div','','vt-pair');
@@ -341,6 +341,8 @@ function vtLive(box,keys){
  vtPaint();
 }
 window.vitotronicLive=data=>{
+ if(vtPacket&&data.demo!==vtPacket.demo)vtSamples={};
+ vtReceived=Date.now();
  if(data.full)vtSamples=data.full;
  Object.assign(vtSamples,data.set);
  for(const [k,time] of Object.entries(data.times||{}))if(vtSamples[k])vtSamples[k][0]=time;

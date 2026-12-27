@@ -113,8 +113,15 @@ def session(db, cfg, server):
                             pass
                 k = min(due,key=due.get)
                 if due[k]>now:
-                    if survey and due[k]-now > .34 and not STOP.is_set():
-                        survey.tick(controller, latest, now)
+                    if (monitor and not STOP.is_set()
+                            and due[k]-time.monotonic() > .70):
+                        try:
+                            monitor.tick(controller, latest, time.monotonic())
+                        except (OSError, ValueError, KeyError, TypeError):
+                            monitor = None
+                            logging.exception('WO1C extension disabled')
+                    if survey and due[k]-time.monotonic() > .34 and not STOP.is_set():
+                        survey.tick(controller, latest, time.monotonic())
                     if (trial and not trial.off and not STOP.is_set()
                             and due[k]-time.monotonic() > .70
                             and not (survey and survey.pending)):
@@ -124,13 +131,6 @@ def session(db, cfg, server):
                             trial.stop()
                             logging.exception('Validation disabled')
 
-                    if (monitor and not STOP.is_set() and not (survey and survey.pending)
-                            and due[k]-time.monotonic() > .70):
-                        try:
-                            monitor.tick(controller, latest, time.monotonic())
-                        except (OSError, ValueError, KeyError, TypeError):
-                            monitor = None
-                            logging.exception('WO1C extension disabled')
                     STOP.wait(min(.15,max(0,due[k]-time.monotonic())))
                     continue
                 raw = controller.read(k)

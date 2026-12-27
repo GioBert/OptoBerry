@@ -11,7 +11,7 @@ export PATH="/tmp/test-bin:$PATH"
 bash scripts/install.sh
 sh scripts/install-panel.sh
 test -f /opt/optoberry/panel/panel/schedule.js
-test "$(readlink /opt/optoberry/current)" = 0.5.1
+test "$(readlink /opt/optoberry/current)" = 0.5.2
 cmp examples/config.toml /etc/optoberry/config.toml
 if bash scripts/install.sh; then exit 1; fi
 cd /opt/optoberry/current
@@ -21,7 +21,9 @@ python3 -B -c 'import diagnostics; diagnostics.create(); assert all((diagnostics
 systemd-analyze verify /etc/systemd/system/optoberry.service /opt/optoberry/current/optoberry-mqtt.service
 test -f /opt/optoberry/panel/panel/index.html
 test -f /opt/optoberry/current/optoberry-mqtt.service
-test ! -e /opt/optoberry/panel/panel/display.js
+test -f /opt/optoberry/panel/panel/display.js
+test -f /opt/optoberry/panel/panel/display.css
+python3 -B -c 'import diagnostics; diagnostics.create(live_display=True)'
 echo "Installed files and units OK"
 cd /src
 bash ci/broker.sh

@@ -64,12 +64,26 @@ def attach_balance(payload, now, path=Path('/run/optoberry-balance/state.json'))
 
 def attach_wo1c(payload, now, path=Path('/run/optoberry/wo1c.json')):
     from wo1c_live import read, day_attributes
-    fields = read(now,path)
+    fields = read(now,path,mqtt=True)
     if fields:
         if 'week_at' in fields:
             fields['week'] = [day_attributes(day) for day in fields['week']]
             fields['week_at'] = datetime.fromtimestamp(fields['week_at'],timezone.utc).isoformat()
         payload['wo1c'] = fields
+
+
+def plant_signals(rows, now):
+    def bit(key):
+        row = rows.get(key, {})
+        value, stamp = row.get('value'), row.get('utc')
+        if (row.get('quality') == 'ok' and type(value) is int and value in (0, 1)
+                and type(stamp) is int and 0 <= now-stamp <= 2*PLAN[key][0]+10):
+            return bool(value)
+        return None
+
+    pump, buffer, compressor = map(bit, ('048D', '04C6', '0480'))
+    possible = None if None in (buffer, compressor) else buffer and compressor
+    return dict(pompa_cr1=pump, accumulo_sbrinamento=buffer, possibile_sbrinamento=possible)
 
 
 def main():
@@ -119,6 +133,7 @@ def main():
                 online.clear()
                 continue
             from alerts import current
+            payload['plant'] = plant_signals(rows, time.time())
             payload['alert'] = current(rows,time.time())
             attach_balance(payload,time.time())
             attach_wo1c(payload,time.time())

@@ -34,7 +34,7 @@ Offsets start at zero. Probe readings use signed little-endian tenths. A nonzero
 
 Compare 0105 with 1280 and B434 with B40B under stable compressor operation. B404 is also selectable. Four new series start at upgrade time. Aggregates are available as CSV. Statistics use 0480 over the last 24 hours. Every observed 0→1 transition counts as a start. Only cycles with a subsequent stop enter the mean. Invalid records and gaps over 20 s break cycles. Runtime sums observed intervals starting in state 1. Coverage shows the fraction of the day observed.
 
-`python3 -B src/wo1c_plus.py` lists the 14 Discovery configurations. Check identifiers, topics and permissions before publishing. Together with 23 baseline and 3 earlier sensors and 4 alert entities this gives 44 entities. Each `wo1c.extra` entry in `optoberry/v1/state` holds [Unix seconds, value]. Expiry is 180 s, 300 s for the outdoor mean and 7 h for load classes. Charts and statistics live in the panel. For rollback restore the previous reader and panel, remove only newly created configurations and restart the reader, publisher and panel. The SQLite schema is unchanged.
+`python3 -B src/wo1c_plus.py` lists the 14 Discovery configurations. Check identifiers, topics and permissions before publishing. The 47 entities comprise 23 base sensors, 3 WO1C sensors, 14 extra readings, 4 alert entities and 3 binary states. Each `wo1c.extra` entry in `optoberry/v1/state` holds [Unix seconds, value]. Expiry is 180 s, 300 s for the outdoor mean and 7 h for load classes. Charts and statistics live in the panel. For rollback restore the previous reader and panel, remove only newly created configurations and restart the reader, publisher and panel. The SQLite schema is unchanged.
 
 ## Verification on the controller
 
@@ -103,7 +103,7 @@ Bytes 4–5 of 1280 are checked against 1800. Bytes 2–3 are checked against by
 
 The reader checks the revision and uses idle time for reads only. It requires writes disabled, an empty allowlist, /etc/optoberry/wo1c.enabled present and validation.until absent at startup. The separate /run/optoberry/wo1c.json file leaves the 51 channels intact. Targets are checked about every 45 seconds and expire after 120 seconds. Flow minus target uses readings within 15 seconds. Only complete schedules are exposed, refreshed daily and valid for 25 hours.
 
-Run `python src/wo1c_discovery.py` to generate three local discovery documents without publishing. The existing MQTT state gains an optional wo1c field. Requested entity IDs are sensor.vitocal_mandata_richiesta, sensor.vitocal_ambiente_richiesto and sensor.vitocal_programma_ricircolo. The last reports the capture time. Attributes lun through dom contain raw bytes, provisional periods with mode codes and unresolved slot indices. A programme does not establish actual pump operation.
+Run `python src/wo1c_discovery.py` to generate six local discovery documents without publishing. The existing MQTT state gains an optional wo1c field. Requested entity IDs are sensor.vitocal_mandata_richiesta, sensor.vitocal_ambiente_richiesto and sensor.vitocal_programma_ricircolo. The last reports the capture time. Attributes lun through dom contain raw bytes, provisional periods with mode codes and unresolved slot indices. A programme does not establish actual pump operation.
 
 Both targets matched in 17 comparisons each during heating. A difference of one tenth of a degree while idle during a target change supports dropping mismatched pairs. Circulation slots were checked byte for byte. DHW production and defrost still require testing.
 
@@ -112,3 +112,9 @@ Both targets matched in 17 comparisons each during heating. A difference of one 
 Event 7543 spans 56 registers from 0x9318 through 0x934F. Each day contains eight three-byte slots. For the first two bytes, hour = byte >> 3 and minutes = (byte & 7) × 10. An end byte of C0 means 24:00. The third byte identifies the programme mode.
 
 On the tested profile, 00 C0 03 followed by two 00 00 02 slots and five zero slots produced a single enabled all-day period in the Vitosoft report. Both zero-duration slots remain available for inspection. Other combinations require separate evidence. Read command 0490 separately. An enabled period cannot establish pump operation or water flow.
+
+## OB-011 · MQTT
+
+The generator emits six configurations, three WO1C entities and three read-only binary states. On optoberry/v1/state, plant.pompa_cr1 is the HC1 command 048D, plant.accumulo_sbrinamento is flag 04C6 and plant.possibile_sbrinamento requires both 04C6 and 0480 active. Invalid or expired inputs yield null. A command does not prove circulation. Possible defrost is an inference. Sources include protocol.PLAN and panel.js refreshMode.
+
+Cross-checks continue during daily surveys. Incomplete pairs trigger a retry after at least 10 seconds. MQTT wo1c.flow_info and wo1c.room_info provide independent confirmed_at (Unix), age_s and reused attributes. Reuse preserves the original 120-second expiry and never adds a historical sample.

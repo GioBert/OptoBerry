@@ -87,7 +87,8 @@ class PanelTests(AioHTTPTestCase):
         r = await self.client.get('/settings.json')
         data = await r.json()
         self.assertTrue(data['demo'])
-        self.assertEqual(data['version'],'0.5.1')
+        self.assertIs(data['liveDisplay'], False)
+        self.assertEqual(data['version'],'0.5.2')
         from diagnostics import display_reference, ROOT
         example = ROOT.parent / 'examples' / 'display-reference.example.json'
         self.assertEqual(data['display'], display_reference(example))
@@ -138,9 +139,60 @@ class PanelTests(AioHTTPTestCase):
         self.assertEqual((await self.client.post('/open', headers=headers)).status, 403)
 
 
+class ObservationTests(unittest.TestCase):
+    def test_partial_and_invalid_observations(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from diagnostics import display_observations
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'observations.json'
+            self.assertIsNone(display_observations(path))
+            row = [52, -1.5, 0, 0, 0, 0, 0]
+            data = dict(day='2025-01-01', weeks=[row], other='hidden',
+                        settings=dict(unit='F', circuit='<tag>', control='above', note='hidden'))
+            path.write_text(json.dumps(data))
+            self.assertEqual(display_observations(path), dict(day=data['day'], weeks=[row],
+                             settings=dict(unit='F', control='above')))
+            for rows in ([row, row], [[0]+row[1:]], [row[:-1]], [[True]+row[1:]],
+                         [row[:1]+[float('nan')]+row[2:]], [row[:-1]+[170]]):
+                path.write_text(json.dumps(dict(data, weeks=rows)))
+                self.assertNotIn('weeks', display_observations(path))
+            for invalid in ('{}', 'null', '[]', 'x'*33000, '{"day":"2025-02-29"}'):
+                path.write_text(invalid)
+                self.assertIsNone(display_observations(path))
+
+
+class LiveDisplayTests(AioHTTPTestCase):
+    async def get_application(self):
+        return create(live_display=True)
+
+    async def test_opt_in_only_uses_panel_data(self):
+        from unittest.mock import patch
+        for suffix in ('js', 'css'):
+            path = '/display.' + suffix
+            self.assertEqual((await self.client.get(path)).status, 200)
+            self.assertEqual((await self.client.post(path)).status, 405)
+        with patch('survey.catalog', return_value={}), patch('wo1c_live.read', return_value={}), \
+                patch('wo1c_live.demo', side_effect=AssertionError('demo leak')):
+            payload = await (await self.client.get('/settings.json')).json()
+            self.assertIs(payload['liveDisplay'], True)
+            self.assertIs(payload['demo'], False)
+
+
 class DisplayIsolationTests(AioHTTPTestCase):
     async def get_application(self):
         return create(False)
+
+    async def test_disabled_and_demo_do_not_read_private_log(self):
+        from unittest.mock import patch
+        from diagnostics import Panel
+        import json
+        with patch('diagnostics.display_observations', side_effect=AssertionError('private read')), \
+                patch('survey.catalog', return_value={}), patch('wo1c_live.read', return_value={}):
+            self.assertIsNone(json.loads((await Panel().configuration(None)).body)['observations'])
+            demo = json.loads((await Panel(True, live_display=True).configuration(None)).body)
+            self.assertEqual(len(demo['observations']['weeks']), 52)
 
     async def test_preview_assets_are_not_served_outside_demo(self):
         for suffix in ('js', 'css'):

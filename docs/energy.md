@@ -1,6 +1,6 @@
 # Energia · Acqua calda sanitaria e riscaldamento
 
-**0.5.1** · Leggi i totali insieme alla copertura. Sposta il cursore sul grafico per vedere la temperatura del bollitore e le ricariche. I vuoti indicano campioni mancanti. Apri i dettagli per esaminare le stime e i calcoli.
+**0.5.2** · Leggi i totali insieme alla copertura. Sposta il cursore sul grafico per vedere la temperatura del bollitore e le ricariche. I vuoti indicano campioni mancanti. Apri i dettagli per esaminare le stime e i calcoli.
 
 [English](energy.en.md) · [Diagnostica](diagnostics.md)
 

@@ -34,9 +34,13 @@ class ReleaseTests(unittest.TestCase):
 
     def test_discovery(self):
         base, full = discovery(), discovery(True)
-        self.assertEqual((len(base), len(full)), (23, 44))
+        self.assertEqual((len(base), len(full)), (23, 47))
+        self.assertEqual(full | base, full)
+        from wo1c_discovery import plant_discovery
+        self.assertEqual({k: full[k] for k in plant_discovery()}, plant_discovery())
+        self.assertFalse(base.keys() & plant_discovery().keys())
         for key in ('unique_id', 'default_entity_id'):
-            self.assertEqual(len({d[key] for d in full.values()}), 44)
+            self.assertEqual(len({d[key] for d in full.values()}), 47)
         now = 1760000000
         rows = {k: dict(utc=t, value=v, unit=u, raw=raw)
                 for k, (t, v, u, _, raw) in samples(now).items()}

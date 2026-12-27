@@ -22,7 +22,7 @@ def targets(group):
     return {'at':ts, **values} if values else {}
 
 
-def validated(data, now):
+def validated(data, now, *, mqtt=False):
     result = {}
     if not isinstance(data, dict):
         return result
@@ -36,6 +36,24 @@ def validated(data, now):
     delta = data.get('delta')
     if 'flow' in result and type(delta) in (float,int) and -100<delta<100:
         result['delta'] = delta
+    if mqtt:
+        # Keep separate confirmation clocks. Never reuse a previous delta.
+        cache = data.get('confirmed')
+        for key in ('flow', 'room'):
+            reused = key not in result
+            stamp = at
+            if reused:
+                pair = cache.get(key) if isinstance(cache, dict) else None
+                if not isinstance(pair, list) or len(pair) != 2:
+                    continue
+                stamp, value = pair
+                if (type(stamp) is not int or not 0 <= now-stamp <= 120
+                        or type(value) not in (float, int) or not 0 < value < 100):
+                    continue
+                result[key] = value
+            result[key+'_info'] = dict(confirmed_at=stamp, age_s=int(now-stamp), reused=reused)
+        if 'flow' in result or 'room' in result:
+            result['at'] = min(result[k+'_info']['confirmed_at'] for k in ('flow','room') if k in result)
     at, week = data.get('week_at'), data.get('week')
     if (type(at) is int and 0<=now-at<=90000 and isinstance(week,list)
             and len(week)==7 and all(isinstance(day,str) and re.fullmatch('[0-9a-f]{48}',day) for day in week)):
@@ -46,9 +64,9 @@ def validated(data, now):
     return result
 
 
-def read(now, path=RUNTIME):
+def read(now, path=RUNTIME, *, mqtt=False):
     try:
-        return validated(json.loads(path.read_bytes()), now)
+        return validated(json.loads(path.read_bytes()), now, mqtt=mqtt)
     except (OSError,ValueError,TypeError):
         return {}
 
@@ -91,7 +109,11 @@ class Monitor:
             if len(self.group)==len(GROUP):
                 for k in ('at','flow','room','delta'):
                     self.state.pop(k,None)
-                self.state.update(targets(self.group))
+                confirmed = targets(self.group)
+                self.state.update(confirmed)
+                for field in ('flow', 'room'):
+                    if field in confirmed:
+                        self.state.setdefault('confirmed', {})[field] = [confirmed['at'], confirmed[field]]
                 measured = latest.get('0105', {})
                 if ('flow' in self.state and measured.get('quality') in ('ok','status:0')
                         and abs(measured['utc']-self.state['at'])<=15
@@ -101,7 +123,7 @@ class Monitor:
                     self.ext.history('1280',self.state['at'],self.group['1280'][1],
                                      self.state['flow'],self.target_frame)
                 self.group.clear()
-                self.round = now + 45
+                self.round = now + (45 if len(confirmed) == 3 else 10)
                 self.save()
         elif self.ext and self.ext.take(controller,now,now>=self.week,time.time):
             self.state['extra']=self.ext.fields

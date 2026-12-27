@@ -1,4 +1,4 @@
-# Operating OptoBerry 0.5.1
+# Operating OptoBerry 0.5.2
 
 [New installation and Discovery](quickstart.en.md)
 

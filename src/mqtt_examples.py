@@ -2,7 +2,7 @@
 import argparse
 import json
 
-from wo1c_discovery import discovery as targets
+from wo1c_discovery import discovery as targets, plant_discovery
 from wo1c_plus import discovery as extra
 
 
@@ -55,6 +55,7 @@ def discovery(extended=False):
         from alerts import discovery as alerts
         docs.update(extra())
         docs.update(alerts())
+        docs.update(plant_discovery())
     return docs
 
 

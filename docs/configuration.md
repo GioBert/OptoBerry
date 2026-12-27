@@ -1,6 +1,6 @@
 # Configurazione · WO1C 204D
 
-**0.5.1** · Gli obiettivi e gli orari di riscaldamento e acqua calda si riferiscono all’acquisizione scelta. Il ricircolo mostra l’ultima settimana valida con data propria. Un asterisco segnala fasce incerte. Apri **Tutte le impostazioni e i dettagli tecnici** per valori originali, JSON, CSV e stampa.
+**0.5.2** · Gli obiettivi e gli orari di riscaldamento e acqua calda si riferiscono all’acquisizione scelta. Il ricircolo mostra l’ultima settimana valida con data propria. Un asterisco segnala fasce incerte. Apri **Tutte le impostazioni e i dettagli tecnici** per valori originali, JSON, CSV e stampa.
 
 [English](configuration.en.md) · [Diagnostica](diagnostics.md)
 

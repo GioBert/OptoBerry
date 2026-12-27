@@ -1,6 +1,6 @@
 # OptoBerry
 
-[Italiano](README.md) · English · **0.5.1-rc.4** · [Alerts](docs/alerts.en.md) · [Changes](CHANGELOG.md) · [Installation](docs/quickstart.en.md)
+[Italiano](README.md) · English · **0.5.2-rc.1** · [Alerts](docs/alerts.en.md) · [Changes](CHANGELOG.md) · [Installation](docs/quickstart.en.md)
 
 **OptoBerry connects your Vitocal heat pump to Home Assistant** using a Raspberry Pi and an Optolink cable. See whether your system is heating your home or preparing hot water, check schedules and track the compressor’s estimated electricity use.
 
@@ -77,22 +77,26 @@ Select the OptoBerry logo in the panel to open the project on GitHub in a new ta
 | [Configuration](docs/configuration.en.md) | Check [target temperatures and schedules](images/schedule.png). |
 | [System](docs/diagnostics.en.md#views) | Find a parameter by name or address and open its technical details. |
 
+### Explore the Vitotronic display
+
+In the demo, open [Configuration → Vitotronic display](http://127.0.0.1:8787/configuration#display). Browse schedules, diagnostics and alerts without sending commands. On real systems the display is [optional](docs/diagnostics.en.md#vitotronic-display).
+
 ## Connect your heat pump
 
 **Check your controller model first.** The reference system uses a Vitocal 200-S with a Vitotronic WO1C 204D controller. For other models, check compatibility before connecting the reader.
 
 1. **Prepare your Raspberry Pi.** Follow the [installation guide](docs/quickstart.en.md) to connect the Optolink cable and start reading data.
 2. **Check the first readings.** Open the panel and compare the temperatures with the heat pump display.
-3. **Add Home Assistant if you wish.** MQTT provides 23 base entities or 44 in total with the [WO1C profile](wo1c/README.en.md).
+3. **Add Home Assistant if you wish.** MQTT provides 23 base entities or 47 in total with the [WO1C profile](wo1c/README.en.md). [Explore the three new signals](docs/quickstart.en.md#plant-signals).
 
 <details>
-<summary><strong>Technical requirements and limitations of rc.4</strong></summary>
+<summary><strong>Technical requirements and limitations of rc.1</strong></summary>
 
 - The reference system uses a Raspberry Pi 3 running DietPi ARM64 and a single CH340 USB adapter. The reader samples 51 channels.
 - The extended profile requires revision `204d041a0000044e`. Verify it before enabling the profile.
 - This version supports one installation per MQTT broker. OptoBerry publishes data and accepts no commands over MQTT.
 - Local writes are experimental, disabled by default and tested only in simulation.
-- We tested rc.4 in isolation. Hardware tests covered earlier versions of the reader and panel.
+- We tested rc.1 in isolation. Hardware tests covered earlier versions of the reader and panel.
 
 </details>
 

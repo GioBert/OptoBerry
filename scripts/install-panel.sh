@@ -10,7 +10,7 @@ fi
 root=/opt/optoberry/panel
 install -d -m 755 "$root" "$root/panel"
 install -m 644 src/alerts.py src/diagnostics.py src/protocol.py src/history.py src/energy.py src/balance.py src/day_balance.py src/survey.py src/wo1c_live.py src/wo1c_plus.py src/cycles.py src/catalog.json "$root/"
-install -m 644 panel/alerts.* panel/energy.* panel/configuration.* panel/index.html panel/panel.css panel/panel.js panel/schedule.js panel/mark.svg "$root/panel/"
+install -m 644 panel/display.js panel/display.css panel/alerts.* panel/energy.* panel/configuration.* panel/index.html panel/panel.css panel/panel.js panel/schedule.js panel/mark.svg "$root/panel/"
 install -m 644 systemd/optoberry-panel.service systemd/optoberry-history.socket systemd/optoberry-history@.service /etc/systemd/system/
 systemd-analyze verify /etc/systemd/system/optoberry-panel.service /etc/systemd/system/optoberry-history.socket /etc/systemd/system/optoberry-history@.service
 systemctl daemon-reload
