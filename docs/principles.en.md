@@ -99,3 +99,20 @@ Inspect generators, loads and refrigerant data from existing measurements. Expos
 ### OB-009 · Phase 7 · Operating log, settings and help
 
 Allow an optional dated observation of the controller log and preferences. Never reconstruct weeks from counters or infer a year or operating mode. Only date and time in settings come from the stream. Provide contextual help without editors, resets or device operations. Test navigation, missing data, isolation from local data, stale clock, languages and the absence of commands.
+
+## OB-015 · 28 December 2026 · Current scope and data quality
+
+**Approved for the current phase.** OptoBerry communicates with Viessmann systems. Prioritize reliable, efficient and verifiable reads and writes. Residents and integrators need trustworthy values and command outcomes. Register, entity and feature counts are not success criteria.
+
+- **Reading.** Document the source, verified model and revision, units, scale, timestamp and validity. Distinguish measurements, setpoints, commands, confirmed states and estimates. Flag missing, expired or unvalidated data. A pump request does not establish flow. Keep decoding hypotheses in technical trials.
+- **Writing.** Keep read-only defaults. For explicitly enabled commands, check compatibility, limits, initial value and readback. Distinguish requested, confirmed and uncertain outcomes. Keep writes blocked after an uncertain result and never retry automatically. This decision enables no writes.
+- **Energy.** Include a Viessmann system balance when the source, interval, coverage, method and limitations are clear. Separate electricity from heat. Estimated compressor energy does not cover the entire system. Keep gaps and unassigned amounts visible. Omit unsupported results.
+- **Boundary.** OptoBerry exposes data and permitted commands. External systems handle household consumption analysis, solar generation, batteries, tariffs, habits, forecasts, schedule suggestions and automatic strategies. Embedding these would tie the bridge to household choices and local assumptions. Independent comparisons may validate readings without becoming product features.
+
+**Expected checks.** Compare readings with independent references. Test units and scales, missing or expired data, disconnections, rejected commands and missing confirmations with simulated responses. Measure latency, serial traffic, errors and coverage before and after changes. Check that the panel, history and MQTT preserve these distinctions.
+
+Source · project owner guidance on 28 December 2026. Complements OB-001, OB-008 and OB-011. No automatic changes to the interface, translations, history or automations. Document any future scope expansion as a new decision.
+
+## OB-016 · 2026-12-28 · HTTPS
+
+Household HTTPS panel access. Replace Basic prompts with revocable server sessions for autofill and effective sign-out. Recovery uses a short-lived single-use administrator console code without email or personal questions. Reset affects everyone and revokes all sessions. Test expiry, replay, open streams and back navigation. Read-only, demo unchanged.

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OptoBerry</title><link rel="icon" href="/mark.svg"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/auth/style.css"><script defer src="/auth/access.js"></script></head>
+<body data-mode="@mode"><main>
+<header><img src="/mark.svg" width="32" height="32" alt="">OptoBerry<button id="language">EN</button></header>
+<h1></h1><p id="guide"></p><p id="feedback" role="alert" data-error="@message"></p>
+<form action="/auth/@mode?next=@next" method="post">
+<label class="login"><span data-en="Username">Nome utente</span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+<label class="reset"><span data-en="One-time code">Codice monouso</span><input name="code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required></label>
+<label><span id="passwordLabel"></span><input type="password" name="password" autocomplete="current-password" required></label>
+<label class="reset"><span data-en="Confirm password">Conferma password</span><input type="password" name="confirm" autocomplete="new-password" required></label>
+<label class="login check"><input type="checkbox" name="remember"><span data-en="Remember me for 7 days">Ricordami per 7 giorni</span></label>
+<button type="submit"></button>
+</form>
+<a class="login" href="/auth/reset" data-en="Forgot password?">Password dimenticata?</a>
+<a class="reset" href="/auth/login" data-en="Back to sign in">Torna all’accesso</a>
+</main><footer>© 2026 GioBert · <a href="https://github.com/GioBert/OptoBerry" rel="noreferrer">GitHub</a> · Built with AI</footer></body></html>

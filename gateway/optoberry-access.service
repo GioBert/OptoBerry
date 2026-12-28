@@ -1,0 +1,27 @@
+[Unit]
+Description=OptoBerry HTTPS sessions
+After=network.target
+
+[Service]
+DynamicUser=yes
+RuntimeDirectory=optoberry-access
+RuntimeDirectoryMode=0700
+StateDirectory=optoberry-access
+StateDirectoryMode=0700
+LoadCredential=reader:/etc/nginx/optoberry/reader
+EnvironmentFile=/etc/optoberry-access.conf
+ExecStart=/usr/bin/python3 -B /opt/optoberry-access/server.py
+Restart=on-failure
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_UNIX
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

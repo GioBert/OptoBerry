@@ -108,3 +108,20 @@ Consultare generatori, utilizzatori e circuito frigorifero dalle misure già dis
 ### OB-009 · Fase 7 · Protocollo, impostazioni e guida
 
 Rendere consultabile un rilievo facoltativo datato del protocollo e delle preferenze della centralina. Non ricostruire settimane dai contatori né attribuire un anno o un regime ai valori osservati. Leggere solo ora e data dal flusso. Usare guide contestuali, senza editor, ripristini o interventi sul dispositivo. Verificare navigazione, dati mancanti, isolamento dai dati locali, orologio scaduto, lingue e assenza di comandi.
+
+## OB-015 · 28 dicembre 2026 · Perimetro attuale e qualità dei dati
+
+**Approvata per la fase corrente.** OptoBerry comunica con i sistemi Viessmann. La priorità è rendere letture e scritture affidabili, efficienti e verificabili. Per utenti e integratori conta potersi fidare di ogni dato e dell’esito di ogni comando. Il numero di registri, entità e funzioni non è un criterio di successo.
+
+- **Lettura.** Documentare sorgente, modello e revisione verificati, unità, scala, istante e validità. Distinguere misure, valori impostati, comandi, stati confermati e stime. Se un dato manca, è scaduto o non è convalidato, segnalarlo. Una richiesta alla pompa non prova la portata. Mantenere le ipotesi di decodifica nelle prove tecniche.
+- **Scrittura.** Conservare la sola lettura predefinita. Per i comandi esplicitamente abilitati verificare compatibilità, limiti, valore iniziale e rilettura. Distinguere richiesta, conferma ed esito incerto. In caso di dubbio mantenere il blocco e non ripetere automaticamente. Questa decisione non abilita alcuna scrittura.
+- **Energia.** Ammettere il bilancio dell’impianto Viessmann quando sono chiari origine, intervallo, copertura, metodo e limiti. Separare elettricità e calore. L’energia stimata del compressore non rappresenta l’intero impianto. Lasciare visibili i vuoti e le quote non attribuibili. Omettere i risultati che i dati non sostengono.
+- **Confine.** OptoBerry espone dati e comandi ammessi. Analisi dei consumi di casa, fotovoltaico, batterie, tariffe, abitudini, previsioni, suggerimenti di orario e strategie automatiche spettano a sistemi esterni. Incorporarli legherebbe il ponte a scelte domestiche e ipotesi locali. I confronti indipendenti possono servire a validare una lettura senza diventare funzioni del prodotto.
+
+**Verifiche attese.** Confrontare i dati con riferimenti indipendenti. Provare unità e scale, dati assenti o scaduti, disconnessione, rifiuto e conferma mancante con risposte simulate. Misurare tempi, traffico seriale, errori e copertura prima e dopo ogni modifica. Verificare che pannello, storico e MQTT conservino le stesse distinzioni.
+
+Fonte · indirizzo del responsabile del progetto del 28 dicembre 2026. Integra OB-001, OB-008 e OB-011. Nessuna modifica automatica a interfaccia, traduzioni, storico o automazioni. Una futura estensione del perimetro richiede una nuova decisione documentata.
+
+## OB-016 · 2026-12-28 · HTTPS
+
+Accesso al pannello HTTPS per le famiglie. Per consentire compilazione automatica e uscita effettiva usiamo sessioni revocabili lato server al posto del dialogo Basic. Recupero con codice temporaneo monouso da console amministrativa, senza posta o domande personali. La reimpostazione riguarda tutti e revoca tutte le sessioni. Verificare anche scadenza, riuso, flussi aperti e ritorno indietro. Solo lettura, demo invariata.
