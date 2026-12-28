@@ -13,7 +13,7 @@ MODULE_DIR = Path(__file__).resolve().parent
 ROOT = (MODULE_DIR.parent if MODULE_DIR.name == "src" else MODULE_DIR) / "panel"
 SNAPSHOT = Path("/run/optoberry/latest.json")
 SOCKET = "/run/optoberry-history.sock"
-FILES = {"alerts.js":"alerts.js", "alerts.css":"alerts.css", "schedule.js":"schedule.js", "energy":"energy.html", "energy.css":"energy.css", "energy.js":"energy.js", "configuration": "configuration.html", "configuration.css": "configuration.css", "configuration.js": "configuration.js", "mark.svg": "mark.svg", "": "index.html", "panel.css": "panel.css", "panel.js": "panel.js"}
+FILES = {"alerts.js":"alerts.js", "alerts.css":"alerts.css", "schedule.js":"schedule.js", "energy":"energy.html", "energy.css":"energy.css", "energy.js":"energy.js", "configuration": "configuration.html", "configuration.css": "configuration.css", "configuration.js": "configuration.js", "mark.svg": "mark.svg", "favicon.ico": "favicon.ico", "apple-touch-icon.png": "apple-touch-icon.png", "": "index.html", "panel.css": "panel.css", "panel.js": "panel.js"}
 
 
 def snapshot():

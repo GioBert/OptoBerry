@@ -48,3 +48,7 @@ In Impianto seleziona In diretta o Dati parziali per vedere la disponibilità e 
 [Guida al display](display.md) · Demo, attivazione, menu e origine dei dati.
 
 Per tornare alla rc.4 ripristina il pannello completo e le unità della stessa versione, compresi gli eventuali override originali. Segui la [procedura di ripristino](upgrade.md#ripristino).
+
+## Icone e accesso con Safari
+
+Se il proxy richiede una password HTTP Basic, anche una richiesta automatica di icone può ricevere una richiesta di accesso. Con Nginx puoi usare [questo esempio](../examples/nginx-icons.conf) nel blocco server. Copia soltanto `mark.svg`, `favicon.ico` e `apple-touch-icon.png` da `panel/` in `/var/www/optoberry-icons/`. Mantieni le restrizioni di rete sul server e l’autenticazione nella posizione protetta del pannello. Verifica la configurazione prima di ricaricare Nginx. Senza credenziali controlla che solo le icone rispondano con 200 e che la pagina e le API richiedano ancora l’accesso. Per il ripristino rimuovi l’inclusione e ricarica Nginx. Questo esempio non cambia il salvataggio delle password nel browser.

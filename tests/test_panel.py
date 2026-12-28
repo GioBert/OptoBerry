@@ -68,6 +68,21 @@ class LiveRoutes(AioHTTPTestCase):
 
 
 class PanelTests(AioHTTPTestCase):
+    async def test_browser_icons(self):
+        for page in ('/', '/configuration', '/energy'):
+            html = await (await self.client.get(page)).text()
+            for name in ('mark.svg', 'favicon.ico', 'apple-touch-icon.png'):
+                self.assertIn('href="/' + name + '?v=1"', html)
+        for name, signature in [('favicon.ico', bytes.fromhex('000001000300')),
+                                ('apple-touch-icon.png', bytes.fromhex('89504e470d0a1a0a'))]:
+            response = await self.client.get('/' + name + '?v=1')
+            self.assertEqual(response.status, 200)
+            body = await response.read()
+            self.assertTrue(body.startswith(signature))
+            if name.endswith('.png'):
+                self.assertEqual(body[16:24], (180).to_bytes(4, 'big') * 2)
+        self.assertEqual((await self.client.get('/mark.svg/test')).status, 404)
+
     async def test_demo_assets_and_profile_isolation(self):
         from unittest.mock import patch
         for asset in ('display.js', 'display.css'):

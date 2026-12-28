@@ -48,3 +48,7 @@ In Plant select Live or Partial data to check availability and stale readings. C
 [Display guide](display.en.md) · Demo, setup, menus and data sources.
 
 To return to rc.4, restore the complete panel and matching units, including original overrides. Follow the [rollback instructions](upgrade.en.md#rollback).
+
+## Icons and Safari sign-in
+
+When a proxy uses HTTP Basic authentication, background icon requests may trigger a login prompt. With Nginx, include [this example](../examples/nginx-icons.conf) inside the server block. Copy only `mark.svg`, `favicon.ico` and `apple-touch-icon.png` from `panel/` to `/var/www/optoberry-icons/`. Keep network restrictions at server level and authentication in the protected panel location. Test the configuration before reloading Nginx. Without credentials, verify that only icons return 200 and that the page and APIs still require authentication. To roll back, remove the include and reload Nginx. This example does not change browser password storage.
