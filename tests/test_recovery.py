@@ -83,6 +83,54 @@ class Recovery(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await self.request(action,password='wrong')).status,403)
         self.assertEqual(r.profile()['names'],['Demo','Plant'])
 
+    def test_limits_and_owner(self):
+        import io
+        worker = r.Worker()
+        with patch.object(r.shutil, 'disk_usage') as space:
+            space.return_value.free = 0
+            args = dict(kind='history', size=r.MAX)
+            self.assertEqual(worker.dispatch('upload','a',args),dict(error='space'))
+            with self.assertRaises(ValueError):
+                r.reserve(self.root)
+            space.return_value.free = 4000*1024**2
+            job = worker.dispatch('upload','a',args)
+            for size in (0, True, r.MAX+1):
+                with self.assertRaises(ValueError):
+                    worker.dispatch('upload','a',dict(args, size=size))
+            with self.assertRaises(ValueError):
+                worker.dispatch('cancel','b',job)
+            self.assertEqual(worker.job,job['job'])
+            worker.dispatch('cancel','a',job)
+            self.assertFalse(worker.folder.exists())
+        with patch.object(b,'MAX_ROWS',19), self.assertRaises(ValueError):
+            b.write_archive(io.BytesIO(),'history',self.root)
+
+    async def test_stale_preview(self):
+        worker = r.Worker()
+        worker.job, worker.owner, worker.kind = 'demo','a','history'
+        worker.until = time.monotonic()+1200
+        worker.folder = self.root
+        worker.preview_profile = r.profile()
+        worker.start('inspect',lambda: {})
+        await worker.task
+        r.rename(['New','Plant'])
+        self.assertEqual(worker.dispatch('apply','a',dict(job='demo')),dict(error='conflict'))
+
+    def test_partial_system_failure_rolls_back(self):
+        stage = self.root/'stage'
+        stage.mkdir()
+        (stage/b.PROFILE).write_bytes(b.encode(dict(r.profile(),names=['Next','Plant'])))
+        (stage/'panel-profile.json').write_bytes(b.encode(dict(live=False,equipment=False)))
+        before = {p.name:p.read_bytes() for p in b.ETC.iterdir()}
+        put = r.atomic
+        def fail_once(path, data, private=False):
+            if path.name == 'panel-profile.json' and data != before[path.name]:
+                raise OSError()
+            put(path, data, private)
+        with patch.object(r,'atomic',side_effect=fail_once), self.assertRaises(OSError):
+            r.install_system(stage)
+        self.assertEqual(before,{p.name:p.read_bytes() for p in b.ETC.iterdir()})
+
     def test_merge(self):
         with contextlib.closing(database(self.root/'data.sqlite')) as dest, contextlib.closing(
                 database(b.STATE/'data.sqlite')) as src:

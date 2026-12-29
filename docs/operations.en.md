@@ -41,3 +41,11 @@ The base install starts only the collector. Publishing requires Paho MQTT 2, a T
 ## Optional diagnostic capture
 
 Off by default. The read-only WO1C monitor checks the revision before sampling. Only for a separately authorized experiment, supply an external `/etc/optoberry/frost24.until` at reader startup containing a Unix deadline in seconds, up to 86,700 seconds ahead. Keep separate runs apart. Samples append to `/var/lib/optoberry/frost24.jsonl`. The reader checks a 24 MB threshold before each sample. Removing the deadline file stops capture at the next check. A failure marker prevents resumption. After completion keep the deadline available and run `frost24_report.py` as the service user. Keep samples and reports private. The summary skips 130B/B446 pairs more than 5 seconds apart and splits episodes across gaps longer than 30 seconds. See OB-014 and the sampling code for scope and limits. No MQTT publication.
+
+## Checks before an update
+
+Record the running commit and keep the private configuration separate. Check for active backup jobs before switching versions. Check available storage, services, sample freshness and MQTT entity availability before and after the change. To roll back, restore the previous code by commit and keep the current database.
+
+The panel reuses history responses for 25 seconds and energy responses for five minutes. After a clock rollback the graph omits intervals with overlapping acquisition sequences. The original samples remain subject to normal retention.
+
+For browser recovery, repeat the preview if the profile changes. During larger jobs the service periodically checks free space and stops preparation below 128 MiB. This margin supplements the initial checks in the [backup guide](backup.en.md).

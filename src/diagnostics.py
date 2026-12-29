@@ -242,45 +242,51 @@ class Panel:
         hours = request.query.get('hours','24')
         if hours not in ('6','24') or set(request.query)-{'hours'}:
             raise web.HTTPBadRequest()
-        args = ('energy', int(hours))
-        async with self.lock:
-            now = int(time.time())
-            cache = self.energy_cache
-            if args not in cache or not 0 <= now-cache[args][0] < 300:
-                if self.demo:
-                    from energy import demo
-                    data = demo(args[1], now)
-                else:
-                    try:
-                        data = await asyncio.wait_for(fetch(args), 13)
-                    except (OSError, ValueError, asyncio.TimeoutError):
-                        raise web.HTTPServiceUnavailable()
-                data['demo'] = self.demo
-                cache[args] = (now,data)
-            return web.json_response(cache[args][1])
+        return await self.cached(('energy', int(hours)), self.energy_cache, 300)
 
     async def history(self, request):
         from history import options
         try:
             args = options(request.query.get('key'), request.query.get('hours'))
         except ValueError:
-            raise web.HTTPBadRequest()
+            raise web.HTTPBadRequest() from None
+        return await self.cached(args, self.cache, 25)
+
+    async def cached(self, args, cache, ttl):
+        def hit():
+            entry = cache.get(args)
+            if entry is not None and 0 <= time.monotonic() - entry[0] < ttl:
+                return web.Response(body=entry[1], content_type='application/json')
+
+        response = hit()
+        if response is not None:
+            return response
+        # Serialize socket activation only on misses. Another client may
+        # already have populated this key by the time the lock is ours.
         async with self.lock:
-            now = int(time.time())
-            if args in self.cache and now - self.cache[args][0] in range(25):
-                return web.json_response(self.cache[args][1])
+            response = hit()
+            if response is not None:
+                return response
+            started = time.monotonic()
+            energy = args[0] == 'energy'
             try:
                 if self.demo:
                     from panel_demo import series
-                    rows = series(*args, now)
+                    from energy import demo
+                    now = int(time.time())
+                    data = demo(args[1], now) if energy else series(*args, now)
                 else:
-                    rows = await asyncio.wait_for(fetch(args), 12)
+                    data = await asyncio.wait_for(fetch(args), 13 if energy else 12)
+                if energy:
+                    data['demo'] = self.demo
+                body = json.dumps(data, separators=(',', ':'), allow_nan=False).encode()
             except (OSError, ValueError, asyncio.TimeoutError):
-                raise web.HTTPServiceUnavailable()
-            if len(self.cache) >= 12:
-                self.cache.pop(next(iter(self.cache)))
-            self.cache[args] = (now, rows)
-            return web.json_response(rows)
+                raise web.HTTPServiceUnavailable() from None
+            cache.pop(args, None)
+            if len(cache) >= 12:
+                cache.pop(next(iter(cache)))
+            cache[args] = (started, body)
+            return web.Response(body=body, content_type='application/json')
 
 
 async def fetch(args):
@@ -296,14 +302,15 @@ async def fetch(args):
 
 
 async def exchange(args):
-    reader, writer = await asyncio.open_unix_connection(SOCKET)
+    reader, writer = await asyncio.open_unix_connection(SOCKET, limit=1024*1024)
     try:
         writer.write(json.dumps(args).encode() + b'\n')
         await writer.drain()
         line = await reader.readline()
         if not line:
             raise ConnectionResetError('history socket busy')
-        await reader.read(1)  # Keep the panel lock until the worker closes stdout.
+        if await reader.read(1):
+            raise ValueError('unexpected trailing history data')
         return json.loads(line)
     finally:
         writer.close()

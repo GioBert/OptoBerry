@@ -90,8 +90,11 @@ def load(path):
     return json.loads(path.read_bytes())
 
 
+_ENCODER = json.JSONEncoder(allow_nan=False, separators=(',', ':'))
+
+
 def encode(obj):
-    return json.dumps(obj, allow_nan=False, separators=(',', ':')).encode() + b'\n'
+    return _ENCODER.encode(obj).encode() + b'\n'
 
 
 def host(name):
@@ -246,7 +249,7 @@ def register(rename):
             os.link(new, path)
 
 
-def write_archive(stream, kind, stage):
+def write_archive(stream, kind, stage, check=None):
     system = kind == 'system'
     profile = identity(load(ETC/PROFILE))
     folder = ETC if system else STATE
@@ -278,12 +281,14 @@ def write_archive(stream, kind, stage):
                 sample(record)
                 count += 1
                 require(count <= MAX_ROWS)
+                if check and count % 4096 == 0:
+                    check()
                 stream.write(encode(record))
     stream.write(encode({'rows': count}))
     return count
 
 
-def read_archive(stream, stage, expected):
+def read_archive(stream, stage, expected, check=None):
     from optoberry import database
     line = stream.readline(LIMIT+1)
     require(len(line) <= LIMIT)
@@ -310,6 +315,8 @@ def read_archive(stream, stage, expected):
                 require(row == {'rows': count} and type(row['rows']) is int and not stream.read(1))
                 break
             require(db is not None and isinstance(row, list) and count < MAX_ROWS)
+            if check and count % 4096 == 0:
+                check()
             record = sample(row)
             require(record[0] > previous)
             previous = record[0]
@@ -325,7 +332,7 @@ def read_archive(stream, stage, expected):
     return meta, count
 
 
-def export(args):
+def export(args, check=None):
     out = args.archive.absolute()
     require(args.key.is_file() and args.key.stat().st_size <= 256)
     public = args.key.read_text('ascii').strip()
@@ -336,9 +343,13 @@ def export(args):
         with encrypted.open('xb') as dest, subprocess.Popen(
                 ['/usr/bin/age', '-r', public], stdin=subprocess.PIPE, stdout=dest) as proc:
             with proc.stdin:
-                count = write_archive(proc.stdin, args.kind, Path(scratch))
+                def guard():
+                    check(os.fstat(dest.fileno()).st_size)
+                count = write_archive(proc.stdin, args.kind, Path(scratch), guard if check else None)
             require(proc.wait() == 0)
             os.fsync(dest.fileno())
+        if check:
+            check(encrypted.stat().st_size)
         os.link(encrypted, out)
     print('OK ·', args.kind, '·', count)
 

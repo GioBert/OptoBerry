@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const all=s=>[...document.querySelectorAll(s)];
 const put=(el,text)=>{if(el.textContent!==String(text)) el.textContent=text};
 const words={
-network:'Sinottico|Schematic',simple:'Sintesi|Overview',floor:'Pavimento|Floor heating',buffer:'Accumulo|Buffer',cylinder:'Bollitore|DHW tank',lower:'Sonda bassa|Lower sensor',
+network:'Sinottico|Schematic',floor:'Pavimento|Floor heating',buffer:'Accumulo|Buffer',cylinder:'Bollitore|DHW tank',lower:'Sonda bassa|Lower sensor',
 use:'Utenze ACS|Hot taps',cmd1:'Pompa CR1|HC1 pump',recirc:'Ricircolo|Circulation',zonePump:'Pompa circuito 1|Circuit 1 pump',frequency:'Frequenza|Frequency',
 branch:'Deviatrice|Diverter',passHot:'Bypass mandata · NC|Supply bypass · NC',passCold:'Bypass ritorno · NC|Return bypass · NC',bypasses:'Bypass NC · da progetto|NC bypasses · design',
 pathHot:'Mandata selezionata|Selected supply',pathCold:'Ritorno|Return',pathUnknown:'Bypass e ricircolo da verificare|Unverified bypasses and recirculation',
@@ -19,8 +19,8 @@ electric:'Assorbimento compressore|Compressor input',waterpower:'16A1 · grezzo|
 pump:'Pompa secondaria|Secondary pump',delta:'Salto termico|Temperature difference',table:'Dati del grafico|Chart data',
 channels:'Registri Optolink|Optolink registers',feed:'Stato della raccolta|Collection status',
 legend:'A · riscontro specifico   /   B · da catalogo   /   C · da confermare. Tocca una voce per vedere fonte e qualità.|A · cross-checked   /   B · catalogue   /   C · provisional. Select a row for sources and quality.',
-readonly:'Sola lettura|Read only',explore:'Apri andamento|View trends',off:'Spento|Off',on:'Acceso|On',
-active:'Attiva|On',inactive:'Inattiva|Off',waiting:'In attesa di dati|Waiting for data',lost:'Connessione interrotta|Disconnected',
+explore:'Apri andamento|View trends',
+waiting:'In attesa di dati|Waiting for data',lost:'Connessione interrotta|Disconnected',
 fresh:'In diretta|Live',partial:'Dati parziali|Partial data',unknown:'Stato incerto|Uncertain state',
 none:'Nessun confronto|No comparison',live:'Dati aggiornati|Fresh readings',
 see:'Ultima misura|Last sample',age:'Età|Age',period:'Intervallo|Interval',

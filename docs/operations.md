@@ -41,3 +41,11 @@ L’installazione di base avvia soltanto la raccolta. Per pubblicare servono Pah
 ## Campagna diagnostica facoltativa
 
 Disattivata per impostazione iniziale. Il monitor WO1C in sola lettura verifica la revisione prima di raccogliere. Solo per una prova esplicitamente autorizzata, il file esterno `/etc/optoberry/frost24.until` deve contenere all'avvio un termine Unix in secondi, futuro ed entro 86 700 secondi. Tenere separati i file delle diverse prove. Il lettore accoda campioni a `/var/lib/optoberry/frost24.jsonl`. Il limite di 24 MB è controllato prima di ogni campione. Togliere il file di scadenza interrompe la raccolta al controllo successivo. Un marcatore di errore impedisce la ripresa. Per il riepilogo a raccolta conclusa, mantenere il termine disponibile ed eseguire `frost24_report.py` come utente di servizio. Trattare acquisizione e resoconto come privati. Il riepilogo esclude coppie 130B/B446 oltre 5 secondi e separa gli episodi oltre 30 secondi. Fonti e limiti in OB-014 e nel codice di acquisizione. Nessun invio MQTT.
+
+## Verifiche prima di un aggiornamento
+
+Conserva lo SHA del codice in uso e la configurazione privata separatamente. Prima del cambio verifica che non ci siano operazioni di backup in corso. Controlla lo spazio disponibile, lo stato dei servizi, la freschezza dei campioni e la disponibilità delle entità MQTT anche dopo il cambio. Se occorre tornare alla versione precedente, ripristina il codice identificato dallo SHA e conserva il database corrente.
+
+La cache del pannello riusa per 25 secondi le risposte dello storico e per 5 minuti quelle dell’energia. Se l’orologio arretra, il grafico omette gli intervalli con sequenze sovrapposte. I campioni originali restano nello storico secondo le normali regole di conservazione.
+
+Per il ripristino dal browser, ripeti l’anteprima se il profilo cambia. Durante le operazioni più grandi il servizio ricontrolla periodicamente lo spazio libero e interrompe la preparazione sotto i 128 MiB. Questo margine si aggiunge ai controlli iniziali descritti nella [guida al backup](backup.md).

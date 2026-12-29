@@ -122,6 +122,7 @@ class Monitor:
         self.group = {}
         self.slots = []
         self.state = {}
+        self.saved_payload = None
         self.preference_due = dict.fromkeys(PREFERENCES, 0) if preferences else {}
 
     def take_preference(self, controller, now):
@@ -139,10 +140,16 @@ class Monitor:
         self.save()
 
     def save(self):
+        payload = json.dumps(self.state, separators=(',', ':'))
+        # This runtime file has a single writer. Every changed timestamp
+        # and every invalidation must still reach the panel.
+        if payload == self.saved_payload and self.path.is_file():
+            return
         tmp = self.path.with_suffix('.tmp')
-        tmp.write_text(json.dumps(self.state), encoding='ascii')
+        tmp.write_text(payload, encoding='ascii')
         tmp.chmod(0o640)
         tmp.replace(self.path)
+        self.saved_payload = payload
 
     def tick(self, controller, latest, now):
         if now < self.next or not controller.ready:

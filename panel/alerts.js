@@ -67,8 +67,9 @@
    el('p',t('Aggiornato alle ','Updated ')+date(history.now),log);
  }
  async function refresh(){
+   if(document.hidden)return;
    render();
-   if(!log||location.hash!=='#events'||busy||document.hidden)return;
+   if(!log||location.hash!=='#events'||busy)return;
    busy=true;
    try{
      const r=await fetch('/history?key=alerts&hours=24',{signal:AbortSignal.timeout(15000)});
@@ -87,12 +88,20 @@
  };
  timer=setTimeout(lost,16000);
  if(!log){
-   const stream=new EventSource('/events');
-   stream.onmessage=e=>{
-     const data=JSON.parse(e.data);
-     window.updateNotices(data.alert);
-     window.vitotronicLive?.(data);
-   };
+   let stream;
+   function connect(){
+     stream?.close();
+     if(document.hidden)return;
+     stream=new EventSource('/events');
+     stream.onmessage=e=>{
+       if(e.target!==stream)return;
+       const data=JSON.parse(e.data);
+       window.updateNotices(data.alert);
+       window.vitotronicLive?.(data);
+     };
+   }
+   document.addEventListener('visibilitychange',connect);
+   connect();
  }
  new MutationObserver(()=>{render();timeline()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
  window.addEventListener('hashchange',refresh);

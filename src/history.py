@@ -1,4 +1,4 @@
-"""Socket-activated, bounded SQLite reader. Only numeric telemetry and derived events leaves this process."""
+"""Socket-activated, bounded SQLite reader. Only numeric telemetry and derived events leave this process."""
 import json
 import sqlite3
 import sys
@@ -41,9 +41,18 @@ def query(db, key, hours, now):
         """, (start, start, size, size, lo, hi, key, start, size)).fetchall())
     # Suppress bins that interleave by acquisition sequence after a clock rollback.
     suspect = set()
-    for i, (left, right) in enumerate(zip(result, result[1:])):
-        if left[6] >= right[5]:
-            suspect.update((i, i + 1))
+    # A clock rollback can cross several bins. Compare against both
+    # sequence envelopes, not just immediate neighbours.
+    highest = 0
+    for i, row in enumerate(result):
+        if row[5] <= highest:
+            suspect.add(i)
+        highest = max(highest, row[6])
+    lowest = float('inf')
+    for i in reversed(range(len(result))):
+        if result[i][6] >= lowest:
+            suspect.add(i)
+        lowest = min(lowest, result[i][5])
     return dict(start=start, end=now, step=size, uncertain=bool(suspect),
                 points=[r[:5] for i, r in enumerate(result) if i not in suspect])
 

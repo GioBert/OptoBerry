@@ -1,6 +1,7 @@
 """Private recovery worker. The only listener is a local Unix socket."""
 import asyncio
 import contextlib
+import logging
 import os
 from pathlib import Path
 import re
@@ -26,11 +27,12 @@ def profile():
 
 
 def atomic(path, data, private=False):
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
+    f = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
     try:
+        with f:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
         if getattr(os, 'getuid', lambda: -1)() == 0:
             import pwd
             uid = pwd.getpwnam('optoberry')
@@ -40,6 +42,12 @@ def atomic(path, data, private=False):
                 os.chown(f.name, 0, uid.pw_gid)
                 os.chmod(f.name, 0o640)
         os.replace(f.name, path)
+        if os.name == 'posix':
+            fd = os.open(path.parent, os.O_DIRECTORY)
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
     finally:
         Path(f.name).unlink(missing_ok=True)
 
@@ -95,7 +103,7 @@ def merge(stage, apply=False):
                     combined.append(record)
     require(b.read_only_defaults())
     require(len(combined) <= 30 and len(b.encode(combined)) <= b.LIMIT)
-    with contextlib.closing(sqlite3.connect(live.as_uri()+'?mode=rw', uri=True,
+    with contextlib.closing(sqlite3.connect(live.as_uri()+('?mode=rw' if apply else '?mode=ro'), uri=True,
                                            timeout=10, isolation_level=None)) as db:
         db.execute('PRAGMA trusted_schema=OFF')
         db.execute('ATTACH DATABASE ? AS incoming',
@@ -108,10 +116,15 @@ def merge(stage, apply=False):
         conflict = 'SELECT 1 FROM incoming.samples a JOIN main.samples s USING(seq) WHERE NOT ('+same+') LIMIT 1'
         initial_min = db.execute('SELECT min(seq) FROM main.samples').fetchone()
         last = db.execute('SELECT max(seq) FROM main.samples').fetchone()[0] or 0
-        if db.execute(conflict).fetchone():
+        # One consistent scan for missing rows and mismatched overlaps.
+        join = ' FROM incoming.samples a LEFT JOIN main.samples s USING(seq)'
+        missing = 'SELECT a.*'+join+' WHERE s.seq IS NULL'
+        added, mismatched = db.execute(
+            'SELECT count(*) FILTER (WHERE s.seq IS NULL), '
+            'count(*) FILTER (WHERE s.seq IS NOT NULL AND NOT ('+same+'))'+join
+        ).fetchone()
+        if mismatched:
             raise Conflict()
-        missing = 'SELECT a.* FROM incoming.samples a LEFT JOIN main.samples s USING(seq) WHERE s.seq IS NULL'
-        added = db.execute('SELECT count(*) FROM ('+missing+')').fetchone()[0]
         if apply:
             # Pruning or a second writer must not change the previewed set.
             db.execute('BEGIN IMMEDIATE')
@@ -161,7 +174,8 @@ def inspect_archive(folder, kind, key):
             pass_fds=(fd,), stdin=src, stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL) as proc:
             with proc.stdout:
-                meta, count = b.read_archive(proc.stdout, stage, kind)
+                meta, count = b.read_archive(
+                    proc.stdout, stage, kind, lambda: reserve(folder))
             require(proc.wait() == 0)
     if meta['id'] != profile()['id']:
         raise Conflict()
@@ -174,12 +188,19 @@ def inspect_archive(folder, kind, key):
     return result
 
 
+def reserve(folder):
+    require(shutil.disk_usage(folder).free >= 128*1024**2)
+
+
 def make_archive(folder, kind, public):
     require(isinstance(public, str) and re.fullmatch('age1[a-z0-9]{58}', public))
     dest = folder/'data.age'
     key = folder/'recipient'
     key.write_text(public)
-    b.export(SimpleNamespace(archive=dest, key=key, kind=kind))
+    def check(size):
+        require(size <= MAX)
+        reserve(folder)
+    b.export(SimpleNamespace(archive=dest, key=key, kind=kind), check)
     require(dest.stat().st_size <= MAX)
     return dict(size=dest.stat().st_size)
 
@@ -192,7 +213,11 @@ class Worker:
 
     def clear(self):
         if self.job:
-            shutil.rmtree(self.folder, ignore_errors=True)
+            try:
+                shutil.rmtree(self.folder)
+            except OSError:
+                logging.error('Recovery temporary directory cleanup failed')
+                raise
         self.job = self.owner = self.task = None
 
     def busy(self):
@@ -204,7 +229,10 @@ class Worker:
                 await asyncio.sleep(30)
                 async with self.lock:
                     if not self.busy() and time.monotonic() > self.until:
-                        self.clear()
+                        try:
+                            self.clear()
+                        except OSError:
+                            continue  # Retry cleanup on the next tick.
         timer = asyncio.create_task(watch())
         yield
         timer.cancel()
@@ -257,11 +285,16 @@ class Worker:
                 return dict(error='busy')
             if self.job and self.owner != owner and time.monotonic() < self.until:
                 return dict(error='busy')
-            self.clear()
-            self.kind = args['kind']
-            require(self.kind in ('history','system'))
-            if shutil.disk_usage(ROOT).free < (3600 if self.kind == 'history' else 1200)*1024**2:
+            kind = args['kind']
+            require(kind in ('history','system'))
+            if action == 'upload':
+                require(type(args['size']) is int and 0 < args['size'] <= MAX)
+            else:
+                require(isinstance(args['public'], str) and re.fullmatch('age1[a-z0-9]{58}', args['public']))
+            if shutil.disk_usage(ROOT).free < (3600 if kind == 'history' else 1200)*1024**2:
                 return dict(error='space')
+            self.clear()
+            self.kind = kind
             self.folder = Path(tempfile.mkdtemp(dir=ROOT, prefix='job-'))
             self.job = secrets.token_urlsafe(24)
             self.owner = owner
@@ -269,7 +302,6 @@ class Worker:
             if action == 'export':
                 return self.start(action, make_archive, self.folder, self.kind, args['public'])
             self.expected = args['size']
-            require(type(self.expected) is int and 0 < self.expected <= MAX)
             self.action = 'upload'
             return dict(job=self.job)
         require(self.job and self.owner == owner and args['job'] == self.job)
@@ -278,12 +310,14 @@ class Worker:
         path = self.folder/'data.age'
         if action == 'chunk':
             require(self.action == 'upload' and 0 < len(data) <= CHUNK)
+            reserve(self.folder)
             with path.open('ab') as out:
                 require(out.tell() == int(args['offset']) and out.tell()+len(data) <= self.expected)
                 out.write(data)
             return {}
         if action == 'inspect':
             require(self.action == 'upload' and path.stat().st_size == self.expected)
+            self.preview_profile = profile()
             return self.start(action, inspect_archive, self.folder, self.kind, args['key'])
         if action == 'cancel':
             require(not self.busy())
@@ -296,6 +330,8 @@ class Worker:
             return web.FileResponse(path)
         if action == 'apply' and self.action == 'inspect':
             require(b.read_only_defaults())
+            if self.preview_profile != profile():
+                return dict(error='conflict')
             stage = self.folder/'verified'
             if self.kind == 'system':
                 require(b.load(stage/b.PROFILE)['id'] == profile()['id'])

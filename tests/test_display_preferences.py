@@ -14,6 +14,21 @@ def label(name):
 
 
 class Preferences(unittest.TestCase):
+    def test_identical_runtime_snapshot(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d)/'state.json'
+            m = Monitor(path)
+            m.state['preferences'] = {'7001':[100,'IT']}
+            m.save()
+            with patch.object(Path,'replace',side_effect=AssertionError):
+                m.save()
+            m.state['preferences']['7001'][0] += 1
+            m.save()
+            self.assertEqual(json.loads(path.read_bytes()),m.state)
+            path.unlink()
+            m.save()
+            self.assertEqual(json.loads(path.read_bytes()),m.state)
+
     def test_decoding(self):
         self.assertEqual(preference('7001',b'\x09'),'IT')
         self.assertEqual(preference('7001',b'\x04'),'EN')
