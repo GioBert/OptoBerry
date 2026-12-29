@@ -1,6 +1,6 @@
 # Gestione di OptoBerry 0.5.2
 
-**Hai già la rc.4?** [Aggiornamento e ripristino](upgrade.md)
+**Impianto già attivo?** [Aggiornamento e rientro](upgrade.md)
 
 [Prima installazione e Discovery](quickstart.md)
 
@@ -32,7 +32,7 @@ Il servizio rilegge il valore prima e dopo l’invio. Una risposta incerta lasci
 
 ## Manutenzione e ripristino
 
-Per fermare anche l’avvio automatico usa `sudo systemctl disable --now optoberry`. Verifica nel registro la conferma EOT e la chiusura della seriale. Prima di un aggiornamento salva configurazione e database a servizio fermo, prepara i nuovi file in una cartella di versione separata e lancia `python3 -B tests/run.py`. Mantieni la sola lettura. Aggiorna il collegamento `/opt/optoberry/current` e verifica la compatibilità dello schema. Per tornare indietro ripristina collegamento, unità e dati compatibili a servizio fermo. Esegui `sudo systemctl daemon-reload` e `sudo systemctl enable --now optoberry`. Controlla identificativo, numero e freschezza dei canali.
+Per fermare il lettore e disattivare l’avvio automatico usa `sudo systemctl disable --now optoberry`. Verifica nel registro la conferma EOT e la chiusura della seriale. Per riprendere usa `sudo systemctl enable --now optoberry`. Prima di cambiare codice segui la [procedura di aggiornamento](upgrade.md). Per una memoria guasta segui il [ripristino su sistema pulito](backup.md#ripristino-esplicito).
 
 ## MQTT facoltativo
 

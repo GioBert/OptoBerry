@@ -1,10 +1,20 @@
 # Installazione su un Raspberry Pi nuovo
 
-**Hai già la rc.4?** [Aggiornamento e ripristino](upgrade.md)
+**Impianto già attivo?** [Aggiornamento e rientro](upgrade.md)
 
 [English](quickstart.en.md) · [Inizio](../README.md)
 
 **Devi ripristinare un’installazione?** Segui la [procedura di recupero](backup.md) prima di eseguire l’installatore. L’avvio ordinario chiede i nomi di casa e impianto e genera una nuova identità privata.
+
+## Ottieni il codice
+
+Da un computer con Git, scarica il ramo principale e verifica sulla pagina del progetto che il commit scelto abbia superato i controlli. Esegui i comandi di installazione sul Pi dalla stessa revisione. Conserva lo SHA completo nel registro privato.
+
+```sh
+git clone --branch main --single-branch https://github.com/GioBert/OptoBerry.git
+cd OptoBerry
+git rev-parse HEAD
+```
 
 ## 1. Verifica l’hardware
 
@@ -29,6 +39,8 @@ ssh -N -L 127.0.0.1:8788:127.0.0.1:8787 user@host
 ```
 
 Apri [Impianto](http://127.0.0.1:8788/#plant) mentre il tunnel è attivo. Il pannello locale non ha autenticazione. Ctrl+C chiude il tunnel.
+
+Per modificare i nomi e gestire le copie dal browser, configura il [gateway HTTPS privato](../gateway/README.md) e il [servizio di recupero](backup.md). Il solo tunnel consente di consultare il pannello.
 
 ## 3. Letture aggiuntive facoltative
 

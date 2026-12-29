@@ -1,6 +1,6 @@
 # OptoBerry
 
-[Italiano](README.md) · English · **0.5.2-rc.1** · [Vitotronic display](#explore-the-vitotronic-display) · [Alerts](docs/alerts.en.md) · [Changes](CHANGELOG.md) · [Installation](docs/quickstart.en.md)
+[Italiano](README.md) · English · **main · 0.5.2** · [Vitotronic display](#explore-the-vitotronic-display) · [Alerts](docs/alerts.en.md) · [Changes](CHANGELOG.md) · [Installation](docs/quickstart.en.md)
 
 **OptoBerry connects your Vitocal heat pump to Home Assistant** using a Raspberry Pi and an Optolink cable. See whether your system is heating your home or preparing hot water, check schedules and track the compressor’s estimated electricity use.
 
@@ -11,6 +11,17 @@ The panel works on your local network without Home Assistant or MQTT. By default
 > This project includes code developed with AI assistance. The local recovery candidate has been tested with synthetic data on Debian, without physical hardware.
 
 With the [private HTTPS gateway](gateway/README.md#english) and [backup and recovery service](docs/backup.en.md), open **Configuration** to edit names and save or restore configuration and history separately. Anyone who knows the shared password can confirm these actions. Keep the matching private key separate from each backup.
+
+### Where to start
+
+| Goal | Guide |
+|---|---|
+| Try the panel without hardware | [Local demo](#try-the-demo) |
+| Set up a new Raspberry Pi | [Installation, panel and MQTT](docs/quickstart.en.md) |
+| Save data or rebuild a system | [Backup and recovery](docs/backup.en.md) |
+| Update an existing installation | [Checks and rollback](docs/upgrade.en.md) |
+
+The shared code and these guides follow [main](https://github.com/GioBert/OptoBerry/tree/main). The historical v0.5.2-rc.1 tag predates browser backups. Record the installed commit and keep your profile and archives private.
 
 The details distinguish controller commands from physical operation. The operating mode is inferred from available signals. A dash indicates missing data.
 
@@ -112,13 +123,13 @@ After starting the demo, open [Configuration → Vitotronic display](http://127.
 3. **Add Home Assistant if you wish.** MQTT provides 23 base entities or 47 in total with the [WO1C profile](wo1c/README.en.md). [Explore the three new signals](docs/quickstart.en.md#plant-signals).
 
 <details>
-<summary><strong>Technical requirements and limitations of rc.1</strong></summary>
+<summary><strong>Technical requirements and limitations</strong></summary>
 
 - The reference system uses a Raspberry Pi 3 running DietPi ARM64 and a single CH340 USB adapter. The reader samples 51 channels.
 - The extended profile requires revision `204d041a0000044e`. Verify it before enabling the profile.
 - This version supports one installation per MQTT broker. OptoBerry publishes data and accepts no commands over MQTT.
 - Local writes are experimental, disabled by default and tested only in simulation.
-- We tested rc.1 in isolation. Hardware tests covered earlier versions of the reader and panel.
+- Automated tests cover Debian 12 installation, isolated MQTT and encrypted recovery with synthetic data. Always check your controller model and revision.
 
 </details>
 

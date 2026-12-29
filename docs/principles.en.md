@@ -128,3 +128,9 @@ After disk loss, reinstall from GitHub. At the owner's request the admin console
 ## OB-018 · 29 December 2026 · Personalization and archive access
 
 Owner-requested addition to OB-017. Ordinary expiry would remove restored records. Persist a sequence boundary and keep restored surveys separately for private console access. New data retains its rolling window. Allow for restored storage until decommissioning. Recover only declarative panel options, read-only permissions and inactive MQTT settings to avoid reconnecting integrations. Exclude service commands and secrets. Test customized recovery, reopen, pruning past seven days and isolation from external services.
+
+## Maintaining shared code
+
+GitHub is the source of shared code. Identify each installation by its deployed commit. Record documentation-only updates separately. Bring urgent fixes back into the repository promptly after testing and privacy review. Use synthetic examples and keep profiles and data outside Git.
+
+Describe component states in natural language and distinguish a control signal from physical confirmation. An expired or uncertain reading does not mean off. Measure read and write costs before optimizing. Verify continuity, recovery and retention with repeatable tests.

@@ -1,5 +1,7 @@
 # Configuration · WO1C 204D
 
+For home and plant names and encrypted archives open **Configuration → Backup**. The [recovery guide](backup.en.md) explains how configuration and history archives differ from the JSON and CSV reports described here.
+
 **0.5.2** · Targets, heating and hot water schedules belong to the selected snapshot. Circulation has its own date and shows the latest valid week. An asterisk flags uncertain slots. Expand **All settings and technical details** for raw values, JSON, CSV and printing.
 
 [Italiano](configuration.md) · [Diagnostics](diagnostics.en.md)

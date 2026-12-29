@@ -137,3 +137,9 @@ Su richiesta del proprietario, dopo una perdita del disco si reinstalla il softw
 ## OB-018 · 29 dicembre 2026 · Recupero delle personalizzazioni e consultazione
 
 Integrazione di OB-017 su richiesta del proprietario. La pulizia ordinaria perderebbe i campioni recuperati. Registrare il limite di sequenza importato e conservare separatamente i rilievi importati, consultabili dalla console privata. La finestra dei nuovi dati resta invariata. Il costo è lo spazio della copia importata da gestire alla dismissione. Per ricostruire il profilo senza riattivare integrazioni, trasferire solo opzioni dichiarative del pannello, permessi normalizzati in sola lettura e parametri MQTT inattivi. Escludere comandi systemd e segreti. Provare recupero da profilo personalizzato, riapertura, pulizia oltre sette giorni e mancata attivazione dei servizi esterni.
+
+## Manutenzione del codice comune
+
+GitHub è la fonte del codice comune. Identifica ogni installazione con lo SHA del codice distribuito. Annota a parte gli aggiornamenti di sola documentazione. Riporta subito nel repository le correzioni urgenti dopo test e controllo della riservatezza. Usa esempi sintetici e tieni profili e dati fuori da Git.
+
+Descrivi gli stati con aggettivi concordati e distingui il comando dalla conferma fisica. Un dato scaduto o incerto non significa spento. Misura il costo di letture e scritture prima di ottimizzare. Verifica continuità, recupero e conservazione dello storico con prove ripetibili.

@@ -1,6 +1,12 @@
-# Recuperare OptoBerry su una memoria nuova
+# Backup e ripristino di OptoBerry
 
 [English](backup.en.md) · [Installazione](quickstart.md)
+
+| Situazione | Procedura |
+|---|---|
+| L’installazione funziona e vuoi salvare o reintegrare dati | [Browser HTTPS](#dal-browser-con-il-gateway-https-privato) oppure [console](#prepara-le-copie-da-console) per creare le copie |
+| Hai perso la memoria del Pi | [Ripristino esplicito](#ripristino-esplicito) su sistema pulito, prima configurazione e poi storico |
+| Devi solo aggiornare il programma | [Aggiornamento](upgrade.md), mantenendo identità e database |
 
 L’installazione standard chiede il nome della casa e quello dell’impianto prima di avviare il lettore. Scegli nomi brevi senza indirizzi o dati personali. Ogni installazione ha un UUID v4 privato distinto anche a parità di nomi. Per cambiare entrambi i nomi usa **Rinomina** nella console e rinnova la copia di sistema. L’UUID resta invariato. Un’istanza per installazione, senza registro centrale o geolocalizzazione.
 
@@ -17,7 +23,20 @@ In **Backup e ripristino**, scegli **Configurazione** oppure **Storico**.
 
 Usa solo copie fidate. L’identità identifica l’installazione, senza certificare la provenienza del file. Una sessione alla volta, massimo 1 GiB per archivio, 5 milioni di campioni. Prevedi almeno 3600 MiB liberi sul Pi per lo storico e spazio sul dispositivo per il download. I dati temporanei del servizio sono privati e scadono dopo 20 minuti di inattività. Una copia locale dei file di configurazione precedenti resta accessibile al solo amministratore in /var/lib/optoberry-recovery. Il ripristino di più file può rimanere incompleto in caso di interruzione elettrica. Per una memoria vuota usa la procedura amministrativa seguente.
 
-Per abilitare la funzione dopo l’installazione del pannello e del gateway aggiornati, installa systemd/optoberry-recovery.service in /etc/systemd/system e abilitalo dopo daemon-reload. Occorrono age, identità inizializzata, pannello standard con --installed-profile e gateway nello stesso sistema. Usa un proxy privato che inoltri Origin, cookie e intestazioni personalizzate e ammetta POST da 768 KiB. Non esporre il socket Unix o il pannello locale. Per disattivare la gestione web ferma e disabilita optoberry-recovery.service.
+Occorrono age, identità inizializzata, pannello standard con --installed-profile e gateway nello stesso sistema. Usa un proxy privato che inoltri Origin, cookie e intestazioni personalizzate e ammetta POST da 768 KiB. Non esporre il socket Unix o il pannello locale. Per disattivare la gestione web ferma e disabilita optoberry-recovery.service.
+
+### Attivare il servizio web
+
+Dalla stessa revisione usata per il lettore, dopo aver verificato il [gateway](../gateway/README.md), esegui sul Pi
+
+```sh
+sudo install -m 644 systemd/optoberry-recovery.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now optoberry-recovery.service
+sudo systemctl is-active optoberry-access optoberry-panel optoberry-recovery
+```
+
+Accedi di nuovo e verifica che **Configurazione → Backup** mostri i nomi corretti. Se il profilo cambia dopo l’anteprima, riapri e verifica l’archivio. Per lo storico lascia spazio anche alla copia temporanea e al WAL. Il servizio ricontrolla lo spazio durante la preparazione. Se fallisce, conserva gli originali e verifica spazio, dimensione e chiave prima di riprovare.
 
 ## Prepara le copie da console
 
@@ -48,7 +67,7 @@ Controlla i profili, le autorizzazioni e il dispositivo prima di collegarlo. Sol
 ## Perimetro e conservazione
 
 - **system** contiene installation.json (solo amministratore), eventuali equipment.json, initial.json, display-reference.json, display-observations.json e la presenza di wo1c.enabled, survey.enabled e display-preferences.enabled in /etc/optoberry. La configurazione di scrittura viene sempre ricreata dai valori standard disabilitati. Software e unità si reinstallano dai sorgenti.
-- **history** contiene la tabella samples di data.sqlite in ordine di sequenza e, se presente, surveys.json in /var/lib/optoberry. La lettura SQLite vede i dati confermati. Le acquisizioni di configurazione sono lette separatamente. La pulizia ordinaria conserva sette giorni di nuovi campioni e fino a 30 rilevazioni correnti. La sequenza importata e una copia separata dei rilievi recuperati restano disponibili dopo la rotazione. Conserva gli originali cifrati per gli intervalli precedenti e limita la durata delle copie allo scopo.
+- **history** contiene la tabella samples di data.sqlite in ordine di sequenza e, se presenti, `surveys.json` e `restored-surveys.json` in `/var/lib/optoberry`. La lettura SQLite vede i dati confermati. Le acquisizioni di configurazione sono lette separatamente. La pulizia ordinaria conserva sette giorni di nuovi campioni e fino a 30 rilevazioni correnti. La sequenza importata e una copia separata dei rilievi recuperati restano disponibili dopo la rotazione. Conserva gli originali cifrati per gli intervalli precedenti e limita la durata delle copie allo scopo.
 - **Esclusi** comandi e loro esiti, cache, tentativi e campagne diagnostiche temporanee, cataloghi personalizzati, sistema operativo, rete, override, foto, utenti, chiavi, sessioni, credenziali MQTT e dati di Home Assistant. Riconfigura a parte gli accessi e le integrazioni. I JSON e CSV del pannello restano estratti di consultazione. Nessuna replica automatica.
 
 ## Personalizzazioni recuperate

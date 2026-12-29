@@ -1,6 +1,6 @@
 # Operating OptoBerry 0.5.2
 
-**Already using rc.4?** [Upgrade and rollback](upgrade.en.md)
+**Already running?** [Upgrade and rollback](upgrade.en.md)
 
 [New installation and Discovery](quickstart.en.md)
 
@@ -32,7 +32,7 @@ The service reads the setting before and after sending. An uncertain result leav
 
 ## Maintenance and rollback
 
-Use `sudo systemctl disable --now optoberry` to stop and disable automatic startup. Check the log for EOT confirmation and serial closure. Back up configuration and database with the service stopped. Stage updates in separate version directories, run `python3 -B tests/run.py`, keep writes disabled, check schema compatibility and update the `/opt/optoberry/current` link. To roll back, restore the previous link, unit and compatible data while stopped. Run `sudo systemctl daemon-reload` and `sudo systemctl enable --now optoberry`. Check controller ID, channel count and freshness.
+To stop the reader and disable automatic startup use `sudo systemctl disable --now optoberry`. Check the log for EOT confirmation and serial closure. Resume with `sudo systemctl enable --now optoberry`. Follow the [upgrade procedure](upgrade.en.md) for code changes or [restore on fresh storage](backup.en.md#explicit-restore) after media failure.
 
 ## Optional MQTT
 

@@ -1,5 +1,7 @@
 # Configurazione · WO1C 204D
 
+Per i nomi di casa e impianto e le copie cifrate apri **Configurazione → Backup**. La [guida al recupero](backup.md) distingue gli archivi di configurazione e storico dai file JSON e CSV di consultazione descritti qui.
+
 **0.5.2** · Gli obiettivi e gli orari di riscaldamento e acqua calda si riferiscono all’acquisizione scelta. Il ricircolo mostra l’ultima settimana valida con data propria. Un asterisco segnala fasce incerte. Apri **Tutte le impostazioni e i dettagli tecnici** per valori originali, JSON, CSV e stampa.
 
 [English](configuration.en.md) · [Diagnostica](diagnostics.md)

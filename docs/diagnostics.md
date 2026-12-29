@@ -47,7 +47,7 @@ In Impianto seleziona In diretta o Dati parziali per vedere la disponibilità e 
 
 [Guida al display](display.md) · Demo, attivazione, menu e origine dei dati.
 
-Per tornare alla rc.4 ripristina il pannello completo e le unità della stessa versione, compresi gli eventuali override originali. Segui la [procedura di ripristino](upgrade.md#ripristino).
+Per [aggiornare il pannello](upgrade.md) verifica anche la revisione dei moduli condivisi con il lettore. Conserva unità e override della versione precedente.
 
 ## Icone e accesso con Safari
 

@@ -47,7 +47,7 @@ In Plant select Live or Partial data to check availability and stale readings. C
 
 [Display guide](display.en.md) · Demo, setup, menus and data sources.
 
-To return to rc.4, restore the complete panel and matching units, including original overrides. Follow the [rollback instructions](upgrade.en.md#rollback).
+Before a [panel upgrade](upgrade.en.md), check the revision of modules shared with the reader. Keep the previous units and overrides.
 
 ## Icons and Safari sign-in
 

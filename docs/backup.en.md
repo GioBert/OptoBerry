@@ -1,6 +1,12 @@
-# Recover OptoBerry on fresh storage
+# OptoBerry backup and recovery
 
 [Italiano](backup.md) · [Installation](quickstart.en.md)
+
+| Situation | Procedure |
+|---|---|
+| The installation works and you want to save or merge data | [HTTPS browser](#in-a-browser-with-the-private-https-gateway) or [console](#prepare-backups-from-the-console) to create backups |
+| The Pi storage failed | [Explicit restore](#explicit-restore) on a clean system, configuration first and history second |
+| Only the software needs updating | [Upgrade](upgrade.en.md) while keeping the identity and database |
 
 Standard setup asks for home and plant names before starting the reader. Use short labels without addresses or personal details. Each installation gets a private UUID v4 even when names match. Choose **Rename** in the console to change both names and refresh the system backup. The UUID stays the same. One instance per installation, no central directory or geolocation.
 
@@ -17,7 +23,20 @@ Under **Backup and restore**, choose **Configuration** or **History**.
 
 Use trusted files only. The ID identifies the installation without certifying file origin. One session at a time, 1 GiB per archive, 5 million samples. Allow at least 3600 MiB free on the Pi for history and enough device storage for downloads. Private job files expire after 20 minutes idle. Previous configuration files remain under /var/lib/optoberry-recovery for administrators only. Power loss may interrupt a multi-file restore. For empty storage use the administrative procedure below.
 
-After installing the updated panel and gateway, install systemd/optoberry-recovery.service under /etc/systemd/system and enable it after daemon-reload. Requires age, initialized identity, standard panel with --installed-profile and gateway on the same host. Use a private proxy forwarding Origin, cookies, custom headers and 768 KiB POSTs. Keep the Unix socket and local panel private. Stop and disable optoberry-recovery.service to turn browser management off.
+Requires age, initialized identity, standard panel with --installed-profile and gateway on the same host. Use a private proxy forwarding Origin, cookies, custom headers and 768 KiB POSTs. Keep the Unix socket and local panel private. Stop and disable optoberry-recovery.service to turn browser management off.
+
+### Enable browser recovery
+
+From the same revision as the reader, after checking the [gateway](../gateway/README.md#english), run on the Pi
+
+```sh
+sudo install -m 644 systemd/optoberry-recovery.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now optoberry-recovery.service
+sudo systemctl is-active optoberry-access optoberry-panel optoberry-recovery
+```
+
+Sign back in and check the names in **Configuration → Backup**. If the profile changes after preview, reopen and verify the archive. Allow space for staging and the WAL. The service rechecks free space during preparation. On failure keep the originals and check space, size and key before retrying.
 
 ## Prepare backups from the console
 
@@ -48,7 +67,7 @@ Check profiles, permissions and hardware before connecting. Only after admin rev
 ## Scope and retention
 
 - **system** includes admin-only installation.json, optional equipment.json, initial.json, display-reference.json, display-observations.json and the presence of wo1c.enabled, survey.enabled and display-preferences.enabled under /etc/optoberry. Write permissions always start disabled. Reinstall software and units from source.
-- **history** contains committed data.sqlite samples in sequence order and optional surveys.json under /var/lib/optoberry. Surveys are read separately. New samples expire after seven days. Up to 30 current surveys are retained. The restored sequence range and a separate copy of the imported surveys survive rotation. Keep encrypted originals for previous intervals only as long as needed.
+- **history** contains committed data.sqlite samples in sequence order and optional `surveys.json` and `restored-surveys.json` under `/var/lib/optoberry`. Surveys are read separately. New samples expire after seven days. Up to 30 current surveys are retained. The restored sequence range and a separate copy of the imported surveys survive rotation. Keep encrypted originals for previous intervals only as long as needed.
 - **Excluded** commands and outcomes, caches, attempts and temporary campaigns, custom catalogs, OS, networking, overrides, photos, users, keys, sessions, MQTT credentials and Home Assistant data. Configure access and integrations separately. Panel JSON and CSV remain reference exports. No automatic replication.
 
 ## Recovered settings

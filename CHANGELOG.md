@@ -1,3 +1,19 @@
+# OptoBerry · main · 30 dicembre 2026 / 30 December 2026
+
+## Italiano · Modifiche successive alla 0.5.2-rc.1
+
+- [Backup e ripristino](docs/backup.md) dal browser con gateway HTTPS privato. Nomi modificabili con identità stabile, copie cifrate separate per configurazione e storico, anteprima e conferma con password. Le sequenze recuperate sono protette dalla rotazione.
+- Stati dei componenti più chiari, con distinzione fra comandi e funzionamento osservato. Preferenze display facoltative e diagnostica temporanea richiedono un profilo compatibile.
+- Il pannello riusa le risposte già pronte e sospende i flussi secondari nelle schede nascoste. Nei grafici vengono esclusi gli intervalli ambigui dopo un arretramento dell’orologio.
+- Verifiche dello spazio durante la preparazione delle copie, controllo del profilo tra anteprima e conferma e meno scansioni dello storico. [Procedura di aggiornamento](docs/upgrade.md).
+
+## English · Changes since 0.5.2-rc.1
+
+- Browser [backup and recovery](docs/backup.en.md) through the private HTTPS gateway. Rename without changing identity, encrypt configuration and history separately, preview and confirm with a password. Restored sequences survive rotation.
+- Clearer component states distinguish control signals from observed operation. Optional display preferences and time-limited diagnostics require a compatible profile.
+- The panel reuses ready responses and pauses secondary streams in hidden tabs. Graphs omit ambiguous intervals after clock rollback.
+- Space checks during archive preparation, a profile check between preview and confirmation and fewer history scans. [Upgrade procedure](docs/upgrade.en.md).
+
 # OptoBerry · 0.5.2-rc.1
 
 ## Italiano

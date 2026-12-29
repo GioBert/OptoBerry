@@ -1,10 +1,20 @@
 # Install on a new Raspberry Pi
 
-**Already using rc.4?** [Upgrade and rollback](upgrade.en.md)
+**Already running?** [Upgrade and rollback](upgrade.en.md)
 
 [Italiano](quickstart.md) · [Home](../README.en.md)
 
 **Recovering an installation?** Follow [recovery](backup.en.md) before running the installer. Standard setup asks for home and plant names and creates a new private identity.
+
+## Get the code
+
+Use Git to download the main branch and check that the selected commit passed the project checks on GitHub. Run the installation commands on the Pi from that revision. Record the full SHA privately.
+
+```sh
+git clone --branch main --single-branch https://github.com/GioBert/OptoBerry.git
+cd OptoBerry
+git rev-parse HEAD
+```
 
 ## 1. Check hardware
 
@@ -29,6 +39,8 @@ ssh -N -L 127.0.0.1:8788:127.0.0.1:8787 user@host
 ```
 
 Open [Plant](http://127.0.0.1:8788/#plant) while the tunnel is active. The panel is local and unauthenticated. Stop the tunnel with Ctrl+C.
+
+For browser name changes and backups, set up the [private HTTPS gateway](../gateway/README.md#english) and [recovery service](backup.en.md). The tunnel alone provides panel access.
 
 ## 3. Optional extended readings
 
