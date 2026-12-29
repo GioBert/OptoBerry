@@ -75,6 +75,13 @@ def session(db, cfg, server):
                 from wo1c_live import Monitor
                 monitor = Monitor(extended=True, db=db,
                                   preferences=Path('/etc/optoberry/display-preferences.enabled').is_file())
+            campaign = None
+            if monitor and Path('/etc/optoberry/frost24.until').is_file():
+                try:
+                    from frost24 import Campaign
+                    campaign = Campaign(STATE)
+                except (ImportError, OSError, ValueError):
+                    logging.exception('Phase campaign unavailable')
             due = dict.fromkeys(PLAN, time.monotonic())
             latest = {}
             factor = None
@@ -132,6 +139,14 @@ def session(db, cfg, server):
                             trial.stop()
                             logging.exception('Validation disabled')
 
+                    if (campaign and not campaign.off and monitor and monitor.confirmed
+                            and not monitor.group and not STOP.is_set()
+                            and due[k]-time.monotonic() > .50):
+                        try:
+                            campaign.tick(controller, latest, time.monotonic())
+                        except (OSError, ValueError, KeyError, TypeError):
+                            campaign.stop()
+                            logging.exception('Phase campaign disabled')
                     STOP.wait(min(.15,max(0,due[k]-time.monotonic())))
                     continue
                 raw = controller.read(k)

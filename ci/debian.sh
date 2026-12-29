@@ -15,7 +15,7 @@ test "$(readlink /opt/optoberry/current)" = 0.5.2
 cmp examples/config.toml /etc/optoberry/config.toml
 if bash scripts/install.sh; then exit 1; fi
 cd /opt/optoberry/current
-python3 -B -c 'import optoberry, publisher, wo1c_live, serial, survey, validation'
+python3 -B -c 'import frost24, frost24_report, optoberry, publisher, wo1c_live, serial, survey, validation'
 cd /opt/optoberry/panel
 python3 -B -c 'import diagnostics; diagnostics.create(); assert all((diagnostics.ROOT / f).is_file() for f in diagnostics.FILES.values())'
 systemd-analyze verify /etc/systemd/system/optoberry.service /opt/optoberry/current/optoberry-mqtt.service
