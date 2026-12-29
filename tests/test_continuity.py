@@ -53,6 +53,7 @@ class Continuity(TestCase):
 
         clock = Clock()
         confirmations = []
+        preferences = set()
 
         class Reader(Synthetic):
             def start(self):
@@ -64,6 +65,10 @@ class Continuity(TestCase):
                 return bytes(ob.PLAN[key][1])
             def _exchange(self, op, key, size, payload):
                 clock.now += .20
+                if key in ('7001', 'B200', 'B280'):
+                    preferences.add(key)
+                    return {'7001': b'\x04', 'B200': bytes(6),
+                            'B280': b'\0\0' + 'Office'.encode('utf-16-le').ljust(40, b'\0')}[key]
                 if key == '1180':
                     confirmations.append(clock.now)
                 return super()._exchange(op, key, size, payload)
@@ -97,6 +102,7 @@ class Continuity(TestCase):
             ob.session(db,dict(writes_enabled=False,allow=[]),server)
         self.assertGreater(scan.calls,100)
         self.assertGreaterEqual(len(confirmations),4)
+        self.assertEqual(preferences, {"7001", "B200", "B280"})
         self.assertLess(max(y-x for x,y in zip(confirmations, confirmations[1:])),120)
 
 

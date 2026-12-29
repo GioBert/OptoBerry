@@ -10,6 +10,42 @@ REVISION = bytes.fromhex('204d041a0000044e')
 GROUP = [('1280', 8), ('1800', 2), ('1180', 10)]
 
 
+PREFERENCES = {'7001': 1, 'B200': 6, 'B280': 42}
+LANGUAGES = 'DE BG CS DA EN ES ET FR HR IT LV LT HU NL PL RU RO SL FI SV TR'.split()
+PREFERENCE_PERIOD = 900
+PREFERENCE_TTL = 2 * PREFERENCE_PERIOD
+
+
+def preference(key, raw):
+    if key not in PREFERENCES or not isinstance(raw, bytes) or len(raw) != PREFERENCES[key]:
+        return None
+    if key == '7001':
+        return LANGUAGES[raw[0]] if raw[0] < len(LANGUAGES) else None
+    if key == 'B200':
+        return 'CF'[raw[3]] if raw[3] < 2 else None
+    try:
+        name = raw[2:].decode('utf-16-le').rstrip(chr(0))
+    except UnicodeError:
+        return None
+    return name if name.strip() and name.isprintable() else None
+
+
+def preference_samples(data, now):
+    result = {}
+    if isinstance(data, dict):
+        for key in PREFERENCES:
+            row = data.get(key)
+            if not isinstance(row, list) or len(row) != 2:
+                continue
+            stamp, value = row
+            if type(stamp) is not int or not 0 <= now-stamp <= PREFERENCE_TTL or not isinstance(value, str):
+                continue
+            if (key == '7001' and value in LANGUAGES or key == 'B200' and value in ('C','F')
+                    or key == 'B280' and 0 < len(value) <= 20 and value.strip() and value.isprintable()):
+                result[key] = row
+    return result
+
+
 def targets(group):
     ts, block = group['1280']
     values = {}
@@ -64,15 +100,21 @@ def validated(data, now, *, mqtt=False):
     return result
 
 
-def read(now, path=RUNTIME, *, mqtt=False):
+def read(now, path=RUNTIME, *, mqtt=False, preferences=False):
     try:
-        return validated(json.loads(path.read_bytes()), now, mqtt=mqtt)
+        data = json.loads(path.read_bytes())
+        result = validated(data, now, mqtt=mqtt)
+        if preferences and not mqtt and isinstance(data, dict):
+            samples = preference_samples(data.get('preferences'), now)
+            if samples:
+                result['preferences'] = samples
+        return result
     except (OSError,ValueError,TypeError):
         return {}
 
 
 class Monitor:
-    def __init__(self, path=RUNTIME, *, extended=False, db=None):
+    def __init__(self, path=RUNTIME, *, extended=False, db=None, preferences=False):
         self.ext=Extension(db) if extended else None
         self.path = path
         self.confirmed = False
@@ -80,6 +122,21 @@ class Monitor:
         self.group = {}
         self.slots = []
         self.state = {}
+        self.preference_due = dict.fromkeys(PREFERENCES, 0) if preferences else {}
+
+    def take_preference(self, controller, now):
+        key = min(self.preference_due, key=self.preference_due.get)
+        self.preference_due[key] = now + PREFERENCE_PERIOD
+        samples = self.state.setdefault('preferences', {})
+        samples.pop(key, None)
+        try:
+            value = preference(key, controller._exchange(1, key, PREFERENCES[key], b''))
+        except (ValueError, OSError):
+            # Leave other monitor tasks enabled. Do not retry in a tight loop.
+            value = None
+        if value is not None:
+            samples[key] = [int(time.time()), value]
+        self.save()
 
     def save(self):
         tmp = self.path.with_suffix('.tmp')
@@ -125,6 +182,8 @@ class Monitor:
                 self.group.clear()
                 self.round = now + (45 if len(confirmed) == 3 else 10)
                 self.save()
+        elif self.preference_due and min(self.preference_due.values()) <= now:
+            self.take_preference(controller, now)
         elif self.ext and self.ext.take(controller,now,now>=self.week,time.time):
             self.state['extra']=self.ext.fields
             self.save()

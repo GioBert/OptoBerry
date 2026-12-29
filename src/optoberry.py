@@ -73,7 +73,8 @@ def session(db, cfg, server):
                     and not Path('/etc/optoberry/validation.until').exists()
                     and Path('/etc/optoberry/wo1c.enabled').is_file()):
                 from wo1c_live import Monitor
-                monitor = Monitor(extended=True, db=db)
+                monitor = Monitor(extended=True, db=db,
+                                  preferences=Path('/etc/optoberry/display-preferences.enabled').is_file())
             due = dict.fromkeys(PLAN, time.monotonic())
             latest = {}
             factor = None

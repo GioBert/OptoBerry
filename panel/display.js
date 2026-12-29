@@ -99,10 +99,22 @@ window.mountDisplay=function(d){
  const preferences=observation?.settings||{};
  const settingKey={S2:'language',S3:'contrast',S5:'control',S6:'saver',S7:'unit',S9:'circuit'};
  const observed=()=>t(d.demo?'Esempio|Example':'Rilievo|Observed')+' · '+observation.day;
+ const preferenceCode={S2:'7001',S7:'B200',S9:'B280'};
+ let lastPreference;
+ function currentPreference(){
+  const code=preferenceCode[page];
+  const row=live&&code&&vtPacket?.wo1c?.preferences?.[code];
+  if(Array.isArray(row)&&fresh(row[0],1800)&&typeof row[1]==='string'&&row[1].trim())
+   return {value:row[1],label:'Optolink · '+code+' · '+date(row[0])};
+  const value=preferences[settingKey[page]];
+  return {value,label:value?observed():t('Rilievo assente|No observation')};
+ }
  function setting(){
-  const v=preferences[settingKey[page]];
-  if(!v)return node(screen,'div',t('Rilievo assente|No observation'),'vd-message');
-  node(screen,'div',observed(),'vd-note');
+  const state=currentPreference();
+  lastPreference=JSON.stringify(state);
+  const {value:v,label}=state;
+  if(!v)return node(screen,'div',label,'vd-message');
+  node(screen,'div',label,'vd-note');
   if(['S3','S5','S6'].includes(page)){
    const level={below:'Poco sotto metà|Just below half',middle:'A metà|Halfway',above:'Oltre metà|Above half'};
    node(screen,'div',t(level[v]),'vd-message');
@@ -149,7 +161,7 @@ window.mountDisplay=function(d){
   else if(id==='R2')tips=['Circuito risc. 1|Heating circuit 1','Nominale ridotto|Reduced setting','Vale in regime ridotto|For reduced mode','Non è una misura|Not a measurement'];
   else if(id==='D')tips=['◀ ▶   Cambia pagina|◀ ▶   Change page','▼   Circuito o utenze|▼   Circuit or loads','▲   Generatori|▲   Generators','OK   Indietro|OK   Back'];
   else if(id.startsWith('A'))tips=['Stato dai blocchi attivi|State from signal blocks','Memoria separata|Separate stored code','Verifica sul dispositivo|Check on controller'];
-  else if(id.startsWith('S'))tips=['Orologio centralina|Controller clock','Preferenze da rilievo|Recorded preferences','Nessuna modifica|Read only'];
+  else if(id.startsWith('S'))tips=['Orologio centralina|Controller clock','Optolink o rilievo datato|Optolink or dated record','Nessuna modifica|Read only'];
   else if(charts[id])tips=['◀ ▶   Cambia giorno|◀ ▶   Change day','▲ ▼   Scegli fascia|▲ ▼   Select period','Fascia ≠ stato attivo|Period ≠ actual state'];
   else if(single[id])tips=[names[id],'Consulta fonte e ora|See source and time','Sola lettura|Read only'];
   return [...tips,...(tips.length?common.slice(2):common)].map(label=>[label]);
@@ -462,7 +474,7 @@ window.mountDisplay=function(d){
   if(page==='A1'||page==='A2')codes.push(...blocks);
   find('details p').textContent=t('☰ apre il menu. Usa le frecce e OK oppure tocca una riga. ↩ torna indietro. — indica un dato assente o scaduto.|☰ opens the menu. Use arrows and OK or tap a row. ↩ goes back. — means missing or stale.')+
    (['T','TW'].includes(page)?t(' Trascrizione del display. CW indica la settimana, T.in e T.out sono in °C, le altre colonne in ore. Anno e significato dei singoli canali da confermare. Nessun aggiornamento automatico.| Controller transcription. CW is the week, T.in and T.out are in °C, other columns in hours. Year and channel meanings are unconfirmed. No automatic updates.'):'')+
-   (settingKey[page]?t(' Preferenza osservata sulla centralina. Le barre sono descritte senza attribuire percentuali. La lingua del pannello è indipendente.| Controller observation. No percentages inferred from bars. Panel language is independent.'):'')+
+   (settingKey[page]?t(' Lingua, unità e nome circuito usano Optolink se la lettura è valida entro 30 minuti. Altrimenti compare il rilievo datato, se presente. Le barre sono indicative. La lingua del pannello è indipendente.| Language, unit and circuit name use Optolink readings up to 30 minutes old, falling back to a dated observation when available. Bars are approximate. Panel language is independent.'):'')+
    (page==='B1'?t(' Tieni premuto ? per la diagnostica.| Hold ? for diagnostics.'):'')+
    (page==='D'?t(' Misure acquisite in istanti diversi. Le uscite sono comandi. Le percentuali non confermate sono omesse.| Samples may differ in time. Outputs are commands. Unconfirmed percentages are omitted.'):'')+
    (page==='A1'||page==='A2'?t(' Verifica sulla centralina. La memoria non indica un avviso attivo. L’assenza di segnali non prova la risoluzione di un guasto. Il dettaglio mostra fino a 20 codici e la descrizione prioritaria.| Check the controller. Stored codes do not indicate active alerts. No signal does not prove a fault has been resolved. Details show up to 20 codes and the highest priority description.'):'')+
@@ -574,6 +586,7 @@ window.mountDisplay=function(d){
    if(chartState!==JSON.stringify(calendar()))paint();
    else timeMarker();
   }
+  if(preferenceCode[page]&&lastPreference!==JSON.stringify(currentPreference()))paint();
   if(find('details').open)sources();
   if(dialog.open)screen.querySelectorAll('[data-sample]').forEach(el=>el.textContent=read(el.dataset.sample));
  };

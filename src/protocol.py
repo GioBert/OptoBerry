@@ -94,7 +94,9 @@ class Controller:
         body = bytes([0,op])+bytes.fromhex(k)+bytes([n])+data
         self.port.write(packet(body))
         h = self.port.read(3)
-        if len(h)!=3 or h[:2]!=b'\x06A' or not 5<=h[2]<=37:
+        # Only the read-only HC1 label has a 42-byte payload.
+        limit = 47 if self.ready and (op,k,n,data)==(1,'B280',42,b'') else 37
+        if len(h)!=3 or h[:2]!=b'\x06A' or not 5<=h[2]<=limit:
             raise ValueError('response header '+k)
         self.frame = h+self.port.read(h[2]+1)
         result = parse(self.frame,op,k,n)
