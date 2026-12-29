@@ -12,6 +12,7 @@ jobs:
           persist-credentials: false
       - run: |
           node tests/test_configuration.cjs
+          node tests/test_status.cjs
           node ci/test_schedule.cjs
           for script in panel/*.js; do node --check "$script"; done
       - name: Debian 12 clean installation and isolated MQTT test

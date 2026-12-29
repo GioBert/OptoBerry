@@ -10,7 +10,9 @@ Il pannello funziona in rete locale anche senza Home Assistant o MQTT. Al primo 
 > **Codice sviluppato con il supporto dell’AI**
 > Il progetto include codice sviluppato con strumenti di intelligenza artificiale. Il recupero locale è stato provato su Debian con dati sintetici, senza apparati fisici.
 
-[Backup cifrati e recupero](docs/backup.md)
+Con il [gateway HTTPS privato](gateway/README.md) e il servizio di [backup e ripristino](docs/backup.md), apri **Configurazione** per modificare i nomi e salvare o ripristinare separatamente configurazione e storico. Chi conosce la password condivisa può confermare queste operazioni. Ogni backup richiede la propria chiave privata, da conservare separatamente.
+
+I dettagli distinguono i comandi della centralina dal funzionamento fisico. La modalità è dedotta dai segnali disponibili. Un trattino indica un dato non disponibile.
 
 **Impianto di riferimento** · Vitocal 200-S con regolazione Vitotronic WO1C 204D.
 

@@ -43,6 +43,14 @@ class Recovery(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(tmp.cleanup)
         root = self.root = Path(tmp.name)
         fixture(root)
+        # Clean installs run tests as root before the service account exists.
+        # Limit the ownership lookup to the synthetic fixture.
+        if getattr(r.os, 'getuid', lambda: -1)() == 0:
+            import pwd
+            account = pwd.getpwuid(0)
+            lookup = patch.object(pwd, 'getpwnam', return_value=account)
+            lookup.start()
+            self.addCleanup(lookup.stop)
         for obj, key, value in [(b,'ETC',root/'config'), (b,'STATE',root/'state'),
                                 (r,'ROOT',root/'jobs'), (server,'RECOVERY',str(root/'api'))]:
             p = patch.object(obj, key, value)

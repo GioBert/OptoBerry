@@ -10,7 +10,9 @@ The panel works on your local network without Home Assistant or MQTT. By default
 > **AI-assisted development**
 > This project includes code developed with AI assistance. The local recovery candidate has been tested with synthetic data on Debian, without physical hardware.
 
-[Encrypted backups and recovery](docs/backup.en.md)
+With the [private HTTPS gateway](gateway/README.md#english) and [backup and recovery service](docs/backup.en.md), open **Configuration** to edit names and save or restore configuration and history separately. Anyone who knows the shared password can confirm these actions. Keep the matching private key separate from each backup.
+
+The details distinguish controller commands from physical operation. The operating mode is inferred from available signals. A dash indicates missing data.
 
 **Reference system** · Vitocal 200-S with a Vitotronic WO1C 204D controller.
 
