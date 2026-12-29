@@ -133,3 +133,7 @@ Accesso al pannello HTTPS per le famiglie. Per consentire compilazione automatic
 ## OB-017 · 29 dicembre 2026 · Recupero locale, candidato
 
 Su richiesta del proprietario, dopo una perdita del disco si reinstalla il software da GitHub. La console amministrativa separa il profilo e lo storico cifrati con age, legati a un UUID privato indipendente dai nomi modificabili. Il pannello guida senza acquisire privilegi. Evitiamo immagini del disco e import web per escludere segreti, comandi e ripristini impliciti. Nessun dato ad HA, replica, localizzazione o avvio automatico in recupero. Verificare su installazione pulita nomi, separazione, migrazione, manomissione, identità estranea, ripristino esplicito senza sovrascrittura e guida IT/EN. Conservazione ordinaria invariata. Nessun rilascio.
+
+## OB-018 · 29 dicembre 2026 · Recupero delle personalizzazioni e consultazione
+
+Integrazione di OB-017 su richiesta del proprietario. La pulizia ordinaria perderebbe i campioni recuperati. Registrare il limite di sequenza importato e conservare separatamente i rilievi importati, consultabili dalla console privata. La finestra dei nuovi dati resta invariata. Il costo è lo spazio della copia importata da gestire alla dismissione. Per ricostruire il profilo senza riattivare integrazioni, trasferire solo opzioni dichiarative del pannello, permessi normalizzati in sola lettura e parametri MQTT inattivi. Escludere comandi systemd e segreti. Provare recupero da profilo personalizzato, riapertura, pulizia oltre sette giorni e mancata attivazione dei servizi esterni.

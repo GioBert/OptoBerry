@@ -38,6 +38,22 @@ class Format(unittest.TestCase):
         with self.assertRaises(ValueError):
             backup.sample(row)
 
+    def test_retention(self):
+        from optoberry import database, prune
+        db = database(':memory:')
+        self.addCleanup(db.close)
+        db.execute('INSERT INTO samples(utc) VALUES (10)')
+        db.execute('INSERT INTO restored VALUES (1)')
+        db.execute('INSERT INTO samples(utc) VALUES (10)')
+        prune(db, 20 * 86400)
+        self.assertEqual(db.execute('SELECT seq FROM samples').fetchall(), [(1,)])
+
+    def test_host(self):
+        self.assertEqual(backup.host('broker.example.invalid'), 'broker.example.invalid')
+        for bad in ['user@host', 'host:123', 'host\nOTHER=1', '$value', 'a/b']:
+            with self.assertRaises(ValueError):
+                backup.host(bad)
+
     def test_history(self):
         row = [1, 100, '1970-01-01T00:01:40+00:00', '0105', '0000', 0, '°C', 'ok', '00']
         self.assertEqual(backup.sample(row)[4], bytes(2))

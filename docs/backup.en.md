@@ -28,14 +28,34 @@ sudo python3 -B /opt/optoberry/current/optoberry.py backup restore history
 
 Setup leaves the reader disabled. Enter paths as for verification. Check date, kind and system names before typing RESTORE. A blank system adopts the system archive identity. History is optional and requires that identity and an empty data directory before first startup. No merge, overwrite, write permission or command replay. On failure, preserve originals and restart with fresh storage. Power loss during multi-file publication may leave an incomplete set.
 
-Check profiles, permissions and hardware before connecting. Only after admin review, start separately with `sudo systemctl enable --now optoberry.service` and continue from [step 2](quickstart.en.md). Explicitly reconfigure panel options including --equipment-file to show cards to authorized readers. Never run two readers against the same device.
+Check profiles, permissions and hardware before connecting. Only after admin review, start separately with `sudo systemctl enable --now optoberry.service` and continue from [step 2](quickstart.en.md). Never run two readers against the same device.
 
 ## Scope and retention
 
 - **system** includes admin-only installation.json, optional equipment.json, initial.json, display-reference.json, display-observations.json and the presence of wo1c.enabled, survey.enabled and display-preferences.enabled under /etc/optoberry. Write permissions always start disabled. Reinstall software and units from source.
-- **history** contains committed data.sqlite samples in sequence order and optional surveys.json under /var/lib/optoberry. Surveys are read separately. Normal retention is seven days of samples and up to 30 surveys. Old data can expire after restart. Keep encrypted originals for previous intervals only as long as needed.
-- **Excluded** commands and outcomes, caches, attempts and temporary campaigns, custom catalogs, OS, networking, overrides, photos, users, keys, sessions, MQTT and Home Assistant data. Configure access and integrations separately. Panel JSON and CSV remain reference exports. No automatic replication.
+- **history** contains committed data.sqlite samples in sequence order and optional surveys.json under /var/lib/optoberry. Surveys are read separately. New samples expire after seven days. Up to 30 current surveys are retained. The restored sequence range and a separate copy of the imported surveys survive rotation. Keep encrypted originals for previous intervals only as long as needed.
+- **Excluded** commands and outcomes, caches, attempts and temporary campaigns, custom catalogs, OS, networking, overrides, photos, users, keys, sessions, MQTT credentials and Home Assistant data. Configure access and integrations separately. Panel JSON and CSV remain reference exports. No automatic replication.
+
+## Recovered settings
+
+Only two config.toml permissions are supported. The archive normalizes them to writes_enabled=false and allow=[] and recovery checks the standard installer already supplied those values. Unknown configuration fields stop export.
+
+The standard unit loads panel-profile.json on startup. The exporter recognizes the documented single-line ExecStart and drop-ins under /etc/systemd/system, including --live-display and --equipment-file with a regular JSON file directly in /etc/optoberry. The inventory becomes equipment.json. Shell instructions and original paths are excluded. Review the two booleans live and equipment before installing the panel. Set either to false to disable that view. Restoring equipment makes its contents visible to panel readers when enabled.
+
+For MQTT only the DNS host and validated 23-channel mapping are staged as mqtt.env.pending and channels.json.pending, admin-only. Check them against the intended broker and sensor identifiers. To reconnect explicitly, follow [MQTT setup](quickstart.en.md) with those reviewed files as the source for mqtt.env and channels.json instead of regenerating the mapping. Supply the certificate and credentials separately. No automatic connection or discovery.
+
+## Read the recovered archive
+
+The panel keeps its rolling window. Use the private console to list UTC dates and counts, inspect a register on a listed date or read the original restored surveys. Replace the sample date and address. Output is private. Rows include UTC seconds, local time, address, value, unit, quality and raw hex.
+
+```sh
+sudo python3 -B /opt/optoberry/current/optoberry.py backup browse
+sudo python3 -B /opt/optoberry/current/optoberry.py backup browse 2025-01-06 0105
+sudo python3 -B /opt/optoberry/current/optoberry.py backup browse surveys
+```
+
+The imported rows remain on disk and are included in later exports. Check capacity before recovery. The older reader does not honor retention boundaries. Keep the encrypted original before any downgrade.
 
 ## Format
 
-age X25519 recipient, UTF-8 JSON Lines. The optoberry v2 header holds kind, UUID, Unix creation time, names (placeholders for history) and allowed files. Each sample contains sequence, UTC, local ISO time with offset, address, hex payload, value, unit, quality and hex frame. Final rows count. Limits are 4 MiB header, five million samples, 2 KiB per data row. Trial v1 home and plant fields migrate to names in memory. Unknown versions are rejected. Only these schemas are supported, excluding disk images and arbitrary databases.
+age X25519 recipient, UTF-8 JSON Lines. The optoberry v3 header holds kind, UUID, Unix creation time, names (placeholders for history) and allowed files. Each sample contains sequence, UTC, local ISO time with offset, address, hex payload, value, unit, quality and hex frame. Final rows count. Limits are 4 MiB header, five million samples, 2 KiB per data row. Trial v1 home and plant fields migrate to names in memory. Version 2 remains readable without the new options. Unknown versions are rejected. Only these schemas are supported, excluding disk images and arbitrary databases.

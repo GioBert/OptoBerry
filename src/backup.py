@@ -7,7 +7,9 @@ import math
 import os
 from pathlib import Path
 import re
+import shlex
 import sqlite3
+import tomllib
 import stat
 import subprocess
 import tempfile
@@ -23,6 +25,8 @@ PROFILE = 'installation.json'
 FLAGS = {'wo1c.enabled', 'survey.enabled', 'display-preferences.enabled'}
 SETTINGS = FLAGS | {'equipment.json', 'initial.json', 'display-reference.json',
                     'display-observations.json'}
+READ_ONLY = dict(writes_enabled=False, allow=[])
+OPTIONS = {'config.toml', 'panel-profile.json', 'mqtt.env.pending', 'channels.json.pending'}
 LIMIT = 4 * 1024 * 1024
 MAX_ROWS = 5_000_000
 
@@ -50,7 +54,7 @@ def header(data):
     if data['version'] == 1:
         require('names' not in data)
         data.update(version=2, names=[data.pop('home'), data.pop('plant')])
-    require(data['version'] == 2 and data['kind'] in ('system', 'history'))
+    require(data['version'] in (2, 3) and data['kind'] in ('system', 'history'))
     require(set(data) == {'format', 'version', 'kind', 'id', 'created', 'names', 'files'})
     require(type(data['created']) is int and 0 < data['created'] < 2**40)
     require(isinstance(data['files'], dict))
@@ -90,22 +94,112 @@ def encode(obj):
     return json.dumps(obj, allow_nan=False, separators=(',', ':')).encode() + b'\n'
 
 
+def host(name):
+    require(isinstance(name, str) and len(name) <= 253 and all(
+        re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?', label)
+        for label in name.split('.')))
+    return name
+
+
+def panel_options(files):
+    from equipment import panel_profile
+    profile = ETC/'panel-profile.json'
+    options = panel_profile(profile)
+    unit = Path('/etc/systemd/system/optoberry-panel.service')
+    overrides = unit.with_name(unit.name+'.d')
+    for path in [unit, *sorted(overrides.glob('*.conf'))]:
+        if not path.exists():
+            continue
+        section = ''
+        for line in path.read_text().splitlines():
+            line = line.strip()
+            if line.startswith('['):
+                section = line
+            if section != '[Service]' or line.partition('=')[0].strip() != 'ExecStart':
+                continue
+            args = shlex.split(line.partition('=')[2])
+            if not args:
+                continue
+            require(args[:3] == ['/usr/bin/python3', '-B', '/opt/optoberry/panel/diagnostics.py'])
+            args = args[3:]
+            if args == ['--installed-profile']:
+                continue
+            options = dict(live=False, equipment=False)
+            while args:
+                arg = args.pop(0)
+                if arg == '--live-display':
+                    options['live'] = True
+                else:
+                    require(arg == '--equipment-file' and args and not options['equipment'])
+                    source = Path(args.pop(0))
+                    require(source.parent == ETC and source.suffix == '.json')
+                    files['equipment.json'] = load(source)
+                    options['equipment'] = True
+    require(not options['equipment'] or 'equipment.json' in files)
+    return options
+
+
+def system_options(files):
+    cfg = tomllib.loads((ETC/'config.toml').read_text())
+    require(type(cfg.get('writes_enabled')) is bool and
+            cfg in (READ_ONLY, dict(writes_enabled=True, allow=['room_normal'])))
+    files['config.toml'] = READ_ONLY
+    files['panel-profile.json'] = panel_options(files)
+    for name in ('mqtt.env', 'channels.json'):
+        path = ETC/name
+        if not path.exists():
+            path = ETC/(name+'.pending')
+        if not path.exists():
+            continue
+        require(not path.is_symlink() and path.is_file() and path.stat().st_size <= 65536)
+        if name == 'mqtt.env':
+            matches = [line.strip().split('=', 1)[1] for line in path.read_text().splitlines()
+                       if line.strip().startswith('MQTT_HOST=')]
+            require(len(matches) == 1)
+            files[name+'.pending'] = host(matches[0])
+        else:
+            files[name+'.pending'] = load(path)
+
+
+def channels(mapping):
+    require(isinstance(mapping, dict) and len(mapping) == 23)
+    names = set()
+    for addr, row in mapping.items():
+        require(addr in PLAN or addr in ('check', 'time'))
+        require(isinstance(row, list) and len(row) in (4, 5)
+                and all(isinstance(s, str) and len(s) <= 128 and s.isprintable() for s in row)
+                and re.fullmatch('[a-z][a-z0-9_]{0,63}', row[0]) and row[0] not in names)
+        names.add(row[0])
+
+
 def validate_files(kind, files, stage):
-    from equipment import inventory
+    from equipment import inventory, panel_profile
     from diagnostics import display_reference, display_observations
-    require(set(files) <= (SETTINGS if kind == 'system' else {'surveys.json'}))
+    require(set(files) <= (SETTINGS | OPTIONS if kind == 'system'
+                           else {'surveys.json', 'restored-surveys.json'}))
     for name, value in files.items():
         path = stage/name
+        if name == 'config.toml':
+            # Stock installer already supplied the only allowed restore policy.
+            require(value == READ_ONLY and value['writes_enabled'] is False)
+            continue
+        if name == 'mqtt.env.pending':
+            path.write_text('MQTT_HOST=' + host(value) + '\n')
+            continue
         if name in FLAGS:
             require(value is True)
             path.touch()
             continue
         path.write_bytes(encode(value))
-        if name == 'equipment.json':
+        if name == 'panel-profile.json':
+            require(not panel_profile(path)['equipment'] or 'equipment.json' in files)
+        elif name == 'channels.json.pending':
+            channels(value)
+        elif name == 'equipment.json':
             inventory(path)
         elif name == 'initial.json':
             survey(value)
-        elif name == 'surveys.json':
+        elif name in ('surveys.json', 'restored-surveys.json'):
             require(isinstance(value, list) and len(value) <= 30)
             for record in value:
                 survey(record)
@@ -157,14 +251,16 @@ def write_archive(stream, kind, stage):
     profile = identity(load(ETC/PROFILE))
     folder = ETC if system else STATE
     files = {}
-    for name in SETTINGS if system else ['surveys.json']:
+    for name in SETTINGS if system else ['surveys.json', 'restored-surveys.json']:
         path = folder/name
         require(not path.is_symlink())
         if path.exists():
             require(path.is_file())
             files[name] = True if name in FLAGS else load(path)
+    if system:
+        system_options(files)
     validate_files(kind, files, stage)
-    meta = dict(format='optoberry', version=2, kind=kind, created=int(time.time()),
+    meta = dict(format='optoberry', version=3, kind=kind, created=int(time.time()),
                 files=files, **profile)
     if not system:
         # Keep names out of telemetry archives.
@@ -194,7 +290,12 @@ def read_archive(stream, stage, expected):
     meta = header(json.loads(line))
     kind = meta['kind']
     require(expected == kind)
-    validate_files(kind, meta['files'], stage)
+    files = meta['files']
+    if kind == 'system' and meta['version'] == 3:
+        require({'config.toml', 'panel-profile.json'} <= set(files))
+    if kind == 'history' and 'surveys.json' in files:
+        files.setdefault('restored-surveys.json', files['surveys.json'])
+    validate_files(kind, files, stage)
     if kind == 'system':
         profile = identity(dict(id=meta['id'], names=meta['names']))
         (stage/PROFILE).write_bytes(encode(profile))
@@ -215,6 +316,7 @@ def read_archive(stream, stage, expected):
             db.execute('INSERT INTO samples VALUES(?,?,?,?,?,?,?,?,?)', record)
             count += 1
         if db is not None:
+            db.execute('INSERT INTO restored VALUES (?)', (previous,))
             db.commit()
             require(db.execute('PRAGMA integrity_check').fetchall() == [('ok',)])
     finally:
@@ -276,7 +378,7 @@ def restore(args):
         require(input('Conferma / Confirm: RESTORE > ') == 'RESTORE')
         owner = pwd.getpwnam('optoberry')
         for path in stage.iterdir():
-            if path.name != PROFILE:
+            if path.name != PROFILE and not path.name.endswith('.pending'):
                 os.chown(path, 0 if system else owner.pw_uid, owner.pw_gid)
                 path.chmod(0o640 if system else 0o600)
         if not system and not target.exists():
@@ -288,14 +390,42 @@ def restore(args):
 
 
 def read_only_defaults():
-    import tomllib
-    return tomllib.loads((ETC/'config.toml').read_text()) == dict(writes_enabled=False, allow=[])
+    cfg = tomllib.loads((ETC/'config.toml').read_text())
+    return cfg == READ_ONLY and cfg['writes_enabled'] is False
+
+
+def browse(day, address):
+    """Read restored rows only, in UTC, without touching live state."""
+    from datetime import date, timezone
+    path = STATE/'data.sqlite'
+    require(path.is_file() and not path.is_symlink())
+    if day == 'surveys':
+        print(json.dumps(load(STATE/'restored-surveys.json')))
+        return
+    with closing(sqlite3.connect(path.as_uri()+'?mode=ro', uri=True)) as db:
+        db.execute('PRAGMA trusted_schema=OFF')
+        last = db.execute('SELECT max(last_seq) FROM restored').fetchone()[0]
+        require(last is not None)
+        if not day:
+            for row in db.execute("SELECT date(utc,'unixepoch'),count(*) FROM samples "
+                                  "WHERE seq<=? GROUP BY 1 ORDER BY 1", (last,)):
+                print(*row)
+            return
+        start = int(datetime.combine(date.fromisoformat(day), datetime.min.time(), timezone.utc).timestamp())
+        require(address in PLAN or address in HISTORY)
+        for record in db.execute('SELECT utc,local_time,address,value,unit,quality,hex(raw) FROM samples '
+                                 'WHERE seq<=? AND utc>=? AND utc<? AND address=? ORDER BY utc,seq',
+                                 (last, start, start+86400, address)):
+            print(json.dumps(record))
 
 
 def main(argv):
     import fcntl
     parser = argparse.ArgumentParser(prog='optoberry.py backup')
     subs = parser.add_subparsers(dest='action', required=True)
+    view = subs.add_parser('browse')
+    view.add_argument('day', nargs='?', help='YYYY-MM-DD UTC or surveys')
+    view.add_argument('address', nargs='?')
     for action in ('init', 'rename'):
         subs.add_parser(action)
     for action in ('export', 'verify', 'restore'):
@@ -321,7 +451,9 @@ def main(argv):
         lock = os.open(ETC, os.O_RDONLY | os.O_DIRECTORY)
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            if args.action in ('init', 'rename'):
+            if args.action == 'browse':
+                browse(args.day, args.address)
+            elif args.action in ('init', 'rename'):
                 register(args.action == 'rename')
             elif args.action == 'export':
                 export(args)

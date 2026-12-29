@@ -339,6 +339,14 @@ if __name__ == '__main__':
     parser.add_argument('--demo', action='store_true')
     parser.add_argument('--live-display', action='store_true', help='Enable the read-only WO1C display')
     parser.add_argument('--equipment-file', type=Path, help='Private equipment inventory (JSON)')
+    parser.add_argument('--installed-profile', action='store_true')
     args = parser.parse_args()
+    if args.installed_profile and not args.demo:
+        from equipment import panel_profile
+        options = panel_profile(Path('/etc/optoberry/panel-profile.json'))
+        args.live_display = options['live']
+        args.equipment_file = Path('/etc/optoberry/equipment.json') if options['equipment'] else None
+    from inspect import signature
+    options = {'handler_cancellation': True} if 'handler_cancellation' in signature(web.run_app).parameters else {}
     web.run_app(create(args.demo, live_display=args.live_display, equipment_file=args.equipment_file), host='127.0.0.1', port=8787, access_log=None,
-                shutdown_timeout=2, handler_cancellation=True)
+                shutdown_timeout=2, **options)

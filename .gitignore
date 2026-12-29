@@ -34,5 +34,8 @@ display-observations.json
 frost24.report.json
 profiles/
 installation.json
+panel-profile.json
+*.pending
+restored-surveys.json
 *.age
 *.agekey

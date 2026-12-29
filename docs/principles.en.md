@@ -124,3 +124,7 @@ Household HTTPS panel access. Replace Basic prompts with revocable server sessio
 ## OB-017 · 29 December 2026 · Local recovery candidate
 
 After disk loss, reinstall from GitHub. At the owner's request the admin console separates age-encrypted settings and history bound to a private UUID independent of editable names. The panel guides without acquiring privileges. Avoid disk images and web uploads to exclude secrets, commands and implicit restores. No HA transfer, replication, location or automatic startup during recovery. Test clean installation, rename, separation, migration, tampering, foreign identities, explicit non-overwriting restore and IT/EN guidance. Existing retention remains. No release.
+
+## OB-018 · 29 December 2026 · Personalization and archive access
+
+Owner-requested addition to OB-017. Ordinary expiry would remove restored records. Persist a sequence boundary and keep restored surveys separately for private console access. New data retains its rolling window. Allow for restored storage until decommissioning. Recover only declarative panel options, read-only permissions and inactive MQTT settings to avoid reconnecting integrations. Exclude service commands and secrets. Test customized recovery, reopen, pruning past seven days and isolation from external services.

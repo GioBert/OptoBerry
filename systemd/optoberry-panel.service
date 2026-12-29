@@ -6,7 +6,7 @@ Wants=optoberry-history.socket
 [Service]
 User=optoberry-panel
 SupplementaryGroups=optoberry
-ExecStart=/usr/bin/python3 -B /opt/optoberry/panel/diagnostics.py
+ExecStart=/usr/bin/python3 -B /opt/optoberry/panel/diagnostics.py --installed-profile
 Restart=on-failure
 RestartSec=10
 MemoryMax=64M

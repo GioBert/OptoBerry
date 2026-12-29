@@ -30,6 +30,7 @@ def database(path):
           seq INTEGER PRIMARY KEY AUTOINCREMENT, utc INTEGER, local_time TEXT,
           address TEXT, raw BLOB, value REAL, unit TEXT, quality TEXT, frame BLOB);
         CREATE INDEX IF NOT EXISTS sample_time ON samples(utc);
+        CREATE TABLE IF NOT EXISTS restored (last_seq INTEGER PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS commands (
           created INTEGER PRIMARY KEY, previous INTEGER, target INTEGER, outcome TEXT);
     """)
@@ -37,7 +38,8 @@ def database(path):
 
 
 def prune(db, now):
-    db.execute('DELETE FROM samples WHERE utc < ?', (now-7*86400,))
+    last = db.execute('SELECT coalesce(max(last_seq),0) FROM restored').fetchone()[0]
+    db.execute('DELETE FROM samples WHERE seq > ? AND utc < ?', (last, now-7*86400))
     db.commit()
 
 

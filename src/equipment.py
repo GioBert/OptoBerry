@@ -11,6 +11,18 @@ def text(value):
             and all(part.strip() for part in value.split('|')) and value.count('|') <= 1)
 
 
+def panel_profile(path):
+    if not path.exists():
+        return dict(live=False, equipment=False)
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 512:
+        raise ValueError('Invalid panel profile')
+    data = json.loads(path.read_bytes())
+    if (not isinstance(data, dict) or set(data) != {'live', 'equipment'}
+            or not all(type(v) is bool for v in data.values())):
+        raise ValueError('Invalid panel options')
+    return data
+
+
 def inventory(path):
     if path is None:
         return []
