@@ -306,7 +306,7 @@ function vtWeek(box,d,right,service){
  t('Acquisizione selezionata · orari indicativi|Selected snapshot · provisional times'));
  const names=t('Lun Mar Mer Gio Ven Sab Dom|Mon Tue Wed Thu Fri Sat Sun').split(' ');
  const reference=d.display?.[loop?'loop':service==='hc'?'heating':'water'];
- const label=n=>t(({hc:['','Ridotto|Reduced','Normale|Normal'],dhw:['','Sopra|Top','Normale|Normal'],loop:['','','','On']})[service][n]||'—');
+ const label=n=>t(({hc:['','Ridotto|Reduced','Normale|Normal'],dhw:['','Sopra|Top','Normale|Normal'],loop:['','','','Consentito|Allowed']})[service][n]||'—');
  const clock=v=>String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');
  const axis=node(box,'div','','vt-axis');
  for(const hour of ['00','06','12','18','24'])node(axis,'small',hour);
@@ -338,19 +338,19 @@ function vtWeek(box,d,right,service){
  node(box,'p',t('Ogni riga indica una fascia consentita. Verifica giorni e priorità sul display.|Each line shows an allowed period. Check days and priorities on the display.'));
 }
 function vtLive(box,keys){
- const labels={'0101':'Esterna|Outside','0105':'Mandata|Flow','0106':'Ritorno|Return','010D':'Bollitore ACS|DHW tank','010B':'Accumulo|Buffer','0480':'Compressore|Compressor','0484':'Pompa secondaria|Secondary pump','048D':'Comando pompa CR1|HC1 pump output','0490':'Comando ricircolo|Circulation output','0494':'Valvola risc./ACS|Heating/DHW valve','16A4':'Potenza compressore|Compressor power',room:'Ambiente richiesto|Room target',flow:'Mandata richiesta|Flow target'};
+ const labels={'0101':'Esterna|Outside','0105':'Mandata|Flow','0106':'Ritorno|Return','010D':'Bollitore ACS|DHW tank','010B':'Accumulo|Buffer','0480':'Compressore|Compressor','0484':'Pompa secondaria|Secondary pump','048D':'Pompa CR1|HC1 pump','0490':'Ricircolo|Circulation','0494':'Valvola risc./ACS|Heating/DHW valve','16A4':'Potenza compressore|Compressor power',room:'Ambiente richiesto|Room target',flow:'Mandata richiesta|Flow target'};
  const fields=keys.map(k=>[k,vtPair(box,labels[k],'—')]);
  const stamp=node(box,'p','');
  vtPaint=()=>{
   const data=vtPacket;
-  stamp.textContent=data?t('Flusso aggiornato · |Feed updated · ')+date(data.now):t('Dati in attesa o scaduti|Waiting for data or feed expired');
+  stamp.textContent=data?t('Dati aggiornati · |Feed updated · ')+date(data.now):t('Dati non disponibili|Waiting for data or feed expired');
   for(const [k,el] of fields){
    el.textContent='—';
    if(!data)continue;
    const target=k==='room'||k==='flow';
    const [ts,v,,q]=target?[data.wo1c?.at,data.wo1c?.[k],null,'ok']:vtSamples[k]||[];
    if(!Number.isFinite(v)||!Number.isFinite(ts)||ts>data.now||data.now-ts>(target?300:k==='0101'||k==='010B'?90:30)||!['ok','status:0'].includes(q))continue;
-   el.textContent=k.startsWith('04')?([0,1].includes(v)?t(k==='0494'?['Riscaldamento|Heating','ACS|DHW'][v]:['Off','On'][v]):'—'):vtNum(v)+(k==='16A4'?' W':' °C');
+   el.textContent=k.startsWith('04')?componentState(k,v,en):vtNum(v)+(k==='16A4'?' W':' °C');
   }
  };
  vtPaint();

@@ -26,7 +26,7 @@
    const body=el('div','',box);
    el('strong',(a.active===false?'':t(...levels[a.level])+' · ')+title(a),body);
    if(a.count>1)el('div',a.count+t(' segnalazioni attive',' active signals'),body);
-   if(a.active&&a.stopped)el('div',t('Compressore fermo','Compressor stopped'),body);
+   if(a.active&&a.stopped)el('div',t('Compressore spento','Compressor stopped'),body);
    if(a.active)el('div',t('Controlla il display della macchina','Check the controller display'),body);
    if(!expanded)el('a',t('Vedi messaggi ›','View messages ›'),box).href='/#events';
  }

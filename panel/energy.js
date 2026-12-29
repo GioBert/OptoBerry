@@ -65,7 +65,7 @@ function chart(){
  cursor.oninput=()=>{
   const i=+cursor.value,p=series.get(i);
   mark.setAttribute('d','M'+x(i)+' 10v156');
-  $('detail').textContent=time(at(i),true)+' – '+time(at(i+1))+' · '+(p&&p[2]!=null?(p[1]===p[2]?'':temp(p[1])+' / ')+temp(p[2])+' · '+tr('Obiettivo |Target ')+temp(p[3])+(p[4]?tr(' · Ricarica| · Charging'):''):tr('Dati assenti|Missing data'));
+  $('detail').textContent=time(at(i),true)+' – '+time(at(i+1))+' · '+(p&&p[2]!=null?(p[1]===p[2]?'':temp(p[1])+' / ')+temp(p[2])+' · '+tr('Obiettivo |Target ')+temp(p[3])+(p[4]?tr(' · Produzione acqua calda| · Heating water'):''):tr('Dati assenti|Missing data'));
  };
  svg.onclick=e=>{cursor.value=Math.floor((e.clientX-svg.getBoundingClientRect().left-pad)*n/width);cursor.oninput()};
  cursor.oninput();
@@ -82,7 +82,7 @@ function accounting(b){
  tile('Ricariche complete|Full charges',data.totals.covered?data.complete:'—','Bollitore|Tank');
  $('scale5').replaceChildren();$('legend5').replaceChildren();
  $('covered5').textContent=tr('Stime · Copertura elettrica |Estimates · Electrical coverage ')+num(b.coverage,1)+'%';
- for(const [key,name,color] of [['heat','Casa|Heating','#007761'],['dhw','Acqua calda|Hot water','#2779ac'],['defrost','Possibile sbrinamento|Possible defrost','#9463a7'],['other','Altro|Other','#687977'],['off','Spento|Off','#9ba7a5']]){
+ for(const [key,name,color] of [['heat','Casa|Heating','#007761'],['dhw','Acqua calda|Hot water','#2779ac'],['defrost','Possibile sbrinamento|Possible defrost','#9463a7'],['other','Altro|Other','#687977'],['off','Compressore spento|Compressor off','#9ba7a5']]){
   const n=b[key+'_kwh'];
   if(!(n>0))continue;
   const bar=node($('scale5'),'span');bar.style.flex=n;bar.style.background=color;
@@ -91,7 +91,7 @@ function accounting(b){
 
  const box=$('ledger');box.replaceChildren();
  const kwh=n=>n==null?'—':num(n,3);
- for(const [key,name] of [['dhw','ACS|DHW'],['heat','Riscaldamento|Heating'],['defrost','Possibile sbrinamento|Possible defrost'],['other','Non assegnato|Unassigned'],['off','Spento|Off']]){
+ for(const [key,name] of [['dhw','ACS|DHW'],['heat','Riscaldamento|Heating'],['defrost','Possibile sbrinamento|Possible defrost'],['other','Non assegnato|Unassigned'],['off','Compressore spento|Compressor off']]){
   const row=node(box,'tr');
   node(row,'th',tr(name));
   node(row,'td',duration(b[key+'_s']));
@@ -124,14 +124,14 @@ $('lang').textContent=en?'IT':'EN';
  cards('metrics',[
  ['Ricariche complete|Complete charges',s.covered?data.complete:'—'],
  ['Temperatura min / max|Min / max temperature',temps.length?num(Math.min(...temps.map(p=>p[1])))+' / '+temp(Math.max(...temps.map(p=>p[2]))):'—'],
- ['Tempo in ACS|DHW runtime',s.covered?duration(s.water||0):'—'],
- ['Comando ACS · stima|DHW call · estimate',energy(s.waterWh,s.waterMeasured)]]);
+ ['Tempo di produzione acqua calda|DHW runtime',s.covered?duration(s.water||0):'—'],
+ ['Consumo per acqua calda · stima|DHW call · estimate',energy(s.waterWh,s.waterMeasured)]]);
  cards('heating',[
  ['Tempo in riscaldamento|Heating runtime',s.covered?duration(s.heat||0):'—'],
  ['Compressore · stima|Compressor · estimate',energy(s.heatWh,s.heatMeasured)],
  ['Mandata media|Mean supply',temp(s.flowTime?s.flow/s.flowTime:null)],
- ['Esterna media in marcia|Mean outdoor while running',temp(s.outsideTime?s.outside/s.outsideTime:null)]]);
- $('aux').textContent=tr('Almeno una resistenza attiva, tutti i modi · |Either heater active, all modes · ')+duration(s.auxKnown?s.aux||0:null)+' · '+tr('Tempo verificato |Time monitored ')+duration(s.auxKnown);
+ ['Temperatura esterna media a compressore acceso|Mean outdoor while running',temp(s.outsideTime?s.outside/s.outsideTime:null)]]);
+ $('aux').textContent=tr('Almeno una resistenza accesa · |Either heater active, all modes · ')+duration(s.auxKnown?s.aux||0:null)+' · '+tr('Tempo verificato |Time monitored ')+duration(s.auxKnown);
  const a=data.cooling;
  $('cooling').textContent=a?tr('Calo in 30 minuti senza ricarica · mediana |30-minute drop without charging · median ')+temp(a.typical)+' · '+tr('massimo |maximum ')+temp(a.peak[0])+' ('+time(a.peak[1],true)+') · '+a.windows+tr(' intervalli. I prelievi e il ricircolo possono influire. Un valore negativo indica un aumento.| intervals. Draws and circulation can affect results. Negative values mean warming.'):tr('Servono 30 minuti continui senza ricarica per valutare il calo.|A continuous 30 minutes without charging is needed to assess cooling.');
  accounting(data.balance);cycles();chart();

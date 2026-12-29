@@ -49,7 +49,7 @@ window.mountDisplay=function(d){
  const schedules={
   R5:['R4','K2','Riscaldamento|Heating',0x9200,['','Ridotto|Reduced','Normale|Normal']],
   W4:['W3','L2','Acqua calda|Hot water',0x92e0,['','Sopra|Top','Normale|Normal']],
-  W6:['W5','L3','Ricircolo|Circulation',0x9318,['','','','On']],
+  W6:['W5','L3','Ricircolo|Circulation',0x9318,['','','','Consentito|Allowed']],
   P2:['P1','J4','Accumulo|Buffer','buffer',['','Sopra|Top']],
   P5:['P4','J5','Elettrico|Electric','electric',['','Stadio 1|Stage 1']],
   P7:['P6','J2','Rumore ridotto|Quiet hours','quiet',['','Stadio 1|Stage 1']]
@@ -69,16 +69,16 @@ window.mountDisplay=function(d){
  });
  Object.assign(single,{R10:'2007',R11:'2006'});
  const uncertain=label=>link('V',label);
- const permission=(key)=>[['Consenso|Permission','',key],['Uscita stadio 1|Stage 1 output','','0488'],['Uscita stadio 2|Stage 2 output','','0489'],['Ramo valvola|Valve branch','','0494']];
+ const permission=(key)=>[['Consenso|Permission','',key],['Resistenza 1|Heater 1','','0488'],['Resistenza 2|Heater 2','','0489'],['Valvola|Valve','','0494']];
  const hcStatus=[['Programma · cod.|Program code','','B000'],['Richiesta · cod.|Demand code','','1180'],['Obiettivo ambiente|Room target','','room'],['Obiettivo mandata|Flow target','','flow'],uncertain('Regime CR1|HC1 mode')];
  const menus={
  S:[link('S1'),link('S2'),link('S3'),link('S4'),link('S7'),link('S8'),link('S10')],
  S1:[['Ora esatta|Time','','08E0'],['Data|Date','','clockDate']],
  S4:[link('S5'),link('S6')],S8:[link('S9')],
  ...selectors,W8:permission('6015'),P3:permission('7902'),R3:hcStatus,K1:hcStatus,
- J1:[['Compressore|Compressor','','0480'],['Ramo valvola|Valve branch','','0494'],['Pompa secondaria|Secondary pump','','0484'],uncertain('Regime impianto|System mode')],
+ J1:[['Compressore|Compressor','','0480'],['Valvola|Valve','','0494'],['Pompa secondaria|Secondary pump','','0484'],uncertain('Regime impianto|System mode')],
  J3:[tank,uncertain('Regime accumulo|Buffer mode')],
- L1:[['Richiesta · cod.|Demand code','','1185'],['Nominale attivo|Active target','','acs'],['Sonda bollitore|Tank sensor','','010D'],['Ramo valvola|Valve branch','','0494'],uncertain('Regime ACS|DHW mode')],
+ L1:[['Richiesta · cod.|Demand code','','1185'],['Nominale attivo|Active target','','acs'],['Sonda bollitore|Tank sensor','','010D'],['Valvola|Valve','','0494'],uncertain('Regime ACS|DHW mode')],
 
  M:[link('R','Riscaldamento|Heating'),link('W'),link('P'),link('I'),link('S'),pending('Funzionamento manuale|Manual mode')],
  R:[uncertain('Funzione party|Party mode'),uncertain('Funzione economica|Economy mode'),link('R1'),link('R2'),link('R3'),link('R4',schedule),uncertain('Programma ferie|Holiday program'),link('K3')],
@@ -88,9 +88,9 @@ window.mountDisplay=function(d){
  J:[outside,tank,['Mandata|Flow','','0105'],['Ritorno|Return','','0106'],link('J1'),link('J2','Orari silenziosi|Quiet hours'),link('J3'),link('J4','Orari accumulo|Buffer schedule'),link('J5','Orari elettrico|Electric schedule'),['Ora centralina|Controller time','','08E0']],
  K:[link('K1'),link('K2',schedule),[names.R1,'R1','2000'],[names.R2,'R2','2001'],link('K3'),['Pompa CR1|HC1 pump','','048D'],['Ambiente richiesto|Room target','','room'],['Mandata richiesta|Flow target','','flow']],
  K3:[[names.R10,'R10','2007'],[names.R11,'R11','2006']],
- L:[link('L1','Stato di esercizio|Operating state'),link('L2','Orari acqua calda|Hot water schedule'),link('L3','Orari ricircolo|Circulation schedule'),link('L4'),['Uscita ricircolo|Circulation output','','0490'],uncertain('1x prod. ACS|One-off DHW')],
+ L:[link('L1','Stato di esercizio|Operating state'),link('L2','Orari acqua calda|Hot water schedule'),link('L3','Orari ricircolo|Circulation schedule'),link('L4'),['Ricircolo|Circulation','','0490'],uncertain('1x prod. ACS|One-off DHW')],
  L4:[[names.W2,'W2','6000'],['Sonda bollitore|Tank sensor','','010D']],
- N:[['Compressore|Compressor','','0480'],pending('Ventilatore|Fan'),['Pompa secondaria|Secondary pump','','0484'],['Valvola risc./ACS|Heating/DHW valve','','0494'],link('N1'),link('N2'),['Livello 1|Stage 1','','0488'],link('N3'),['Livello 2|Stage 2','','0489'],link('N4'),['CLA riscald.|Heating SPF','','1681'],['CLA acqua calda|DHW SPF','','1682'],['CLA totale|Overall SPF','','1680']],
+ N:[['Compressore|Compressor','','0480'],pending('Ventilatore|Fan'),['Pompa secondaria|Secondary pump','','0484'],['Valvola risc./ACS|Heating/DHW valve','','0494'],link('N1'),link('N2'),['Resistenza 1|Heater 1','','0488'],link('N3'),['Resistenza 2|Heater 2','','0489'],link('N4'),['CLA riscald.|Heating SPF','','1681'],['CLA acqua calda|DHW SPF','','1682'],['CLA totale|Overall SPF','','1680']],
 
  H:[]
  };
@@ -291,7 +291,7 @@ window.mountDisplay=function(d){
   if(!fresh(stamp,maxAge)||!Number.isFinite(v)||!['ok','status:0'].includes(q))return '—';
   if(k==='6015'||k==='7902')return [0,1].includes(v)?t(['☐ No|☐ No','☑ Sì|☑ Yes'][v]):'—';
   if(k==='B000')return Number.isInteger(v)&&v>=0&&v<255?String(v):'—';
-  if(k.startsWith('04'))return [0,1].includes(v)?(k==='0494'?t(['Riscald.|Heating','ACS|DHW'][v]):['Off','On'][v]):'—';
+  if(k.startsWith('04'))return componentState(k,v,en,true);
   return v.toLocaleString(locale)+(unit?' '+unit:'');
  }
  function go(id,label=''){

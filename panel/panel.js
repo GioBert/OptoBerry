@@ -5,7 +5,7 @@ const all=s=>[...document.querySelectorAll(s)];
 const put=(el,text)=>{if(el.textContent!==String(text)) el.textContent=text};
 const words={
 network:'Sinottico|Schematic',simple:'Sintesi|Overview',floor:'Pavimento|Floor heating',buffer:'Accumulo|Buffer',cylinder:'Bollitore|DHW tank',lower:'Sonda bassa|Lower sensor',
-use:'Utenze ACS|Hot taps',cmd1:'Uscita CR1|HC1 output',recirc:'Uscita ricirc.|Recirc. output',zonePump:'Pompa circuito 1|Circuit 1 pump',frequency:'Frequenza|Frequency',
+use:'Utenze ACS|Hot taps',cmd1:'Pompa CR1|HC1 pump',recirc:'Ricircolo|Circulation',zonePump:'Pompa circuito 1|Circuit 1 pump',frequency:'Frequenza|Frequency',
 branch:'Deviatrice|Diverter',passHot:'Bypass mandata · NC|Supply bypass · NC',passCold:'Bypass ritorno · NC|Return bypass · NC',bypasses:'Bypass NC · da progetto|NC bypasses · design',
 pathHot:'Mandata selezionata|Selected supply',pathCold:'Ritorno|Return',pathUnknown:'Bypass e ricircolo da verificare|Unverified bypasses and recirculation',
 networkNote:'Tocca un valore per il dettaglio. Le uscite indicano comandi, la portata non è misurata. NC = normalmente chiuso da progetto.|Select a reading for details. Outputs show commands. Flow is not measured. NC = normally closed by design.',
@@ -27,7 +27,7 @@ see:'Ultima misura|Last sample',age:'Età|Age',period:'Intervallo|Interval',
 old:'Scaduto|Stale',quality:'Qualità|Quality',data:'Campioni disponibili|Available readings',
 warn:'Le misure mancanti o scadute sono indicate con un trattino. Verifica lettore e collegamento Optolink.|Missing or stale readings appear as dashes. Check the reader and Optolink connection.',
 error:'Storico non disponibile|History unavailable',empty:'Nessun campione nel periodo|No samples in this interval',
-idle:'Compressore fermo|Compressor off',hour:'Ora|Time',raw:'Byte ricevuti|Received bytes',
+idle:'Compressore spento|Compressor off',hour:'Ora|Time',raw:'Byte ricevuti|Received bytes',
 historical:'Codice memorizzato|Stored code',noalarm:'I blocchi a zero non escludono guasti. Per confermare un allarme attivo consulta il display della macchina.|Zero blocks do not rule out faults. Check the unit display for active alarms.',
 origin:'Fonte e interpretazione|Source and interpretation',find:'Cerca nome o indirizzo|Search name or address',
 manual:'Riferimento funzionale · manuale Viessmann WO1C, edizione 09/2020. Indirizzi da cataloghi comunitari CU401B_S e OpenV.|Functional reference · Viessmann WO1C manual, 09/2020. Addresses from CU401B_S and OpenV community catalogues.',
@@ -37,8 +37,8 @@ const labels={
 '0480':words.comp,'1A54':'Frequenza compressore|Compressor frequency','16A4':words.electric,
 '16A0':'Potenza termica indicata C1|Indicated heat output C1','16A1':words.waterpower,
 '0105':words.flow,'0106':words.back,'010D':'Sonda ACS inferiore|Lower DHW sensor','0484':words.pump,
-'048D':'Pompa circuito 1|Circuit 1 pump','0490':'Ricircolo ACS|DHW recirculation','0494':'Commutazione ACS|DHW changeover',
-'0488':'Resistenza 1|Electric stage 1','0489':'Resistenza 2|Electric stage 2','04C6':'Accumulo sbrinamento|Defrost buffer',
+'048D':'Pompa circuito 1|Circuit 1 pump','0490':'Ricircolo ACS|DHW recirculation','0494':'Destinazione valvola|Valve destination',
+'0488':'Resistenza 1|Electric stage 1','0489':'Resistenza 2|Electric stage 2','04C6':'Segnale accumulo sbrinamento|Defrost buffer signal',
 'B410':'Pressione di aspirazione|Suction pressure','B411':'Pressione gas caldo|Discharge pressure',
 '0E10':'Evaporazione|Evaporation','0E12':'Condensazione|Condensation','0E1B':'Gas caldo|Hot gas','011E':'Gas aspirato|Suction gas',
 '0101':words.outside,'010B':'Accumulo inerziale|Buffer temperature','0700':'Messaggi impianto|System messages',
@@ -73,10 +73,7 @@ function show(k){
  if(v==null)return '—';
  if(q==='check_state')return tr('Codice |Code ')+v+' ?';
 
- if(['0484','048D','0490','0494','0480'].includes(k)&&![0,1].includes(v))return '—';
- if(k==='0480')return t(v?'on':'off');
- if(k==='0494')return v?tr('ACS|DHW'):tr('Ambienti|Heating');
- if(['0484','048D','0490'].includes(k))return t(v?'active':'inactive');
+ if(k.startsWith('04')&&k!=='04C1')return componentState(k,v,en,k==='0494');
  if(u==='W')return num(v/1000,2)+' kW';
  return (q==='estimate'?'≈ ':'')+num(v,['°C','bar'].includes(u)||!Number.isInteger(v)?1:0)+' '+u;
 }
@@ -158,7 +155,7 @@ function renderPlus(){
   const n=v(key);
   field($(i<5?'demandFields':'gasFields'),label,n===null?'—':unit?num(n)+' '+unit:tr('Codice |Code ')+n,key);
  });
- put($('gasNote'),tr('Confrontare i valori a compressore attivo e a regime stabile.|Compare readings during steady compressor operation.'));
+ put($('gasNote'),tr('Confronta i valori con il compressore acceso e a regime stabile.|Compare readings during steady compressor operation.'));
  const complete=loadKeys.every(k=>v(k)!==null);
  const sum=loadKeys.reduce((n,k)=>n+(v(k)||0),0);
  loadKeys.forEach((key,i)=>{
@@ -174,7 +171,7 @@ function renderPlus(){
  if(c&&c.coverage>0&&!cycleError){
   field($('cycleStats'),'Avviamenti|Starts',c.starts);
   field($('cycleStats'),'Cicli completi|Complete cycles',c.complete);
-  field($('cycleStats'),'Tempo attivo|Runtime',num(c.seconds/3600)+' h');
+  field($('cycleStats'),'Tempo di funzionamento|Runtime',num(c.seconds/3600)+' h');
   field($('cycleStats'),'Durata media|Mean duration',c.mean==null?'—':num(c.mean/60)+' min');
   put($('coverage'),tr('Copertura |Coverage ')+num(c.coverage)+'% · '+date(c.end,false)+' · '+tr('Media sui cicli completi.|Mean of complete cycles.'));
  }else put($('coverage'),cycleError?t('error'):c?t('empty'):tr('Lettura dello storico…|Loading history…'));
@@ -279,7 +276,7 @@ function refreshMode(){
  lastModeTime=at;previous=candidate;
  $('network').dataset.route=mode;
  const status=!stamp?'waiting':!connected()?'lost':mode;
- const label={heat:'Riscaldamento probabile|Likely heating',water:'Ricarica acqua calda probabile|Likely water heating',idle:'Compressore in attesa|Compressor on standby',defrost:'Possibile sbrinamento|Possible defrost',unknown:'Verifica in corso|Checking status',waiting:'Lettura in corso…|Loading…',lost:'Comunicazione interrotta|Connection lost'};
+ const label={heat:'Modalità riscaldamento|Heating mode',water:'Produzione acqua calda|Heating water',idle:'Compressore spento|Compressor off',defrost:'Possibile sbrinamento|Possible defrost',unknown:'Verifica dello stato|Checking status',waiting:'Lettura in corso…|Loading…',lost:'Impianto non raggiungibile|Connection lost'};
  put($('situation'),tr(label[status]||label.unknown));
  document.body.dataset.scene=({heat:0,water:1,idle:2,defrost:3})[status]??5;
  document.body.style.setProperty('--route',({heat:'#d45b22',water:'#2177a7',defrost:'#7261b5',lost:'#bb3434'})[status]||'#667d80');
@@ -287,7 +284,7 @@ function refreshMode(){
  put($('running'),tr('Compressore |Compressor ')+show('0480').toLowerCase());
  for(const [id,k] of [['zone','048D'],['loop5','0490']]){
   const value=val(k);
-  put($(id),value===1?tr('Accensione|Switch on'):value===0?tr('Arresto|Stop'):'—');
+  put($(id),componentState(k,value,en));
  }
  put($('goal'),tr('Obiettivo |Target ')+show('6000'));
  const flow=val('0105');
@@ -429,6 +426,8 @@ function inspect(k){
   if(r){node('p',t('raw'),el);node('code',r[4],el)}
  }
  node('p',t('origin'),el);
+ if(['0480','0484','048D','0490','0488','0489'].includes(k))node('p',tr('Lo stato indica il comando della centralina. Il funzionamento effettivo non è misurato.|The controller reports a command. Physical operation is not measured.'),el);
+ if(k==='04C6')node('p',tr('Questo segnale da solo non conferma lo sbrinamento.|This signal alone does not confirm defrost.'),el);
  node('p',grade(k)==='C'?tr('Ipotesi sperimentale. Non usare come allarme.|Provisional interpretation. Do not use for alarms.'):grade(k)==='A'?tr('Confrontato con la centralina. Verificare l’ora dopo ogni interruzione.|Cross-checked with the controller. Check time after outages.'):tr('Catalogo CU401B_S. La lettura non conferma da sola lo stato fisico del componente.|CU401B_S catalogue. Reading alone does not confirm physical component state.'),el);
  if(k.startsWith('16')&&!k.startsWith('16A'))node('p',tr('Periodo dei bilanci da confermare. JAZ non equivale al COP istantaneo.|Balance period unconfirmed. JAZ is not instantaneous COP.'),el);
  $('explore').hidden=!numeric(k);if(!$('detail').open)$('detail').showModal();
@@ -438,9 +437,10 @@ function paint(){
  const points=plots.flatMap(p=>p.points);
  $('csv').disabled=!points.length;
  if(!points.length){put(el,t('empty'));return}
- const W=Math.max(el.clientWidth-40,270),H=198,L=54,R=W-11;
+ const stateKey=plots.length===1&&componentState(plots[0].key,0,en)!=='—'&&points.every(p=>p[1]>=0&&p[2]<=1)?plots[0].key:null;
+ const W=Math.max(el.clientWidth-40,270),H=198,L=stateKey?(stateKey==='0494'?94:65):54,R=W-11;
  const min=Math.min(...points.map(x=>x[1])),max=Math.max(...points.map(x=>x[2]));
- const gap=Math.max(.5,(max-min)*.12),lo=min-gap,hi=max+gap;
+ const gap=Math.max(.5,(max-min)*.12),lo=stateKey?-.1:min-gap,hi=stateKey?1.1:max+gap;
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.setAttribute('aria-hidden','true');el.append(svg);
  function shape(tag,attrs,label=''){
@@ -450,10 +450,10 @@ function paint(){
  }
  const label=(x,y,s,anchor)=>shape('text',{x,y,fill:'#53696a','font-size':11,'text-anchor':anchor},s);
  const y=v=>158-(v-lo)/(hi-lo)*143;
- for(let i=0;i<5;i++){
-  const v=lo+i*(hi-lo)/4;
+ for(let i=0;i<(stateKey?2:5);i++){
+  const v=stateKey?i:lo+i*(hi-lo)/4;
   shape('path',{d:'M'+L+' '+y(v)+'H'+R,stroke:'#e2e9e5'});
-  label(L-7,y(v)+4,num(v,hi>999?0:1),'end');
+  label(L-7,y(v)+4,stateKey?componentState(stateKey,v,en):num(v,hi>999?0:1),'end');
  }
  const {start,end}=plots[0];
  const x=v=>L+(R-L)*(v-start)/(end-start);
@@ -465,6 +465,10 @@ function paint(){
  const table=node('table','',$('series')),head=node('tr','',table);
  for(const key of [t('hour'),t('channels'),'Min','Max','Ø'])node('th',key,head);
  const messages=[];
+ for(const {key} of plots){
+  const zero=componentState(key,0,en);
+  if(zero!=='—')messages.push(nameOf(key)+' · 0 = '+zero.toLowerCase()+' · 1 = '+componentState(key,1,en).toLowerCase());
+ }
  plots.forEach(({points,step,key,uncertain},i)=>{
   let last=-Infinity,d='',bars='';
   const stroke=i?'#23668d':'#b74b26';
@@ -477,9 +481,10 @@ function paint(){
   shape('path',{d:bars,stroke,opacity:.35,'stroke-width':2});
   shape('path',{d,stroke,fill:'none','stroke-width':2.2,'stroke-linecap':'round','stroke-linejoin':'round'});
   const u=units(key)||'';
-  messages.push(nameOf(key)+'  '+(points.length?num(Math.min(...points.map(p=>p[1])),2)+' – '+num(Math.max(...points.map(p=>p[2])),2)+' '+u:t('empty')));
+  if(componentState(key,0,en)==='—'||!points.length)messages.push(nameOf(key)+'  '+(points.length?num(Math.min(...points.map(p=>p[1])),2)+' – '+num(Math.max(...points.map(p=>p[2])),2)+' '+u:t('empty')));
   if(uncertain&&!messages.includes(t('stamp')))messages.push(t('stamp'));
  });
+ if(stateKey)messages.push(tr('I valori intermedi sono medie dei campioni nell’intervallo.|Intermediate values are sample averages within each interval.'));
  put($('summary'),messages.join('   ·   '));
 }
 async function draw(){
@@ -545,12 +550,12 @@ setInterval(()=>{
 },2000);
 $('compare5').onclick=()=>$('flowPlot').click();
 const guide={
-'0480':['Pompa di calore|Heat pump','Il compressore trasferisce calore dall’aria all’acqua.|The compressor transfers heat from air to water.'],
+'0480':['Pompa di calore|Heat pump','La modalità è dedotta dal comando del compressore, dalla posizione della valvola e dal segnale di sbrinamento. Anche a compressore spento, l’accumulo può fornire calore.|The mode is inferred from the compressor command, valve position and defrost signal. The buffer may supply heat even when the compressor is off.'],
 '0101':['Temperatura esterna|Outdoor temperature','Lettura della sonda esterna.|Outdoor sensor reading.'],
 '010B':['Accumulo riscaldamento|Heating buffer','Conserva acqua calda per il pavimento.|Stores warm water for floor heating.'],
 '010D':['Acqua nel bollitore|Hot water tank','Temperatura nella parte bassa del serbatoio.|Measured near the bottom of the tank.'],
-'048D':['Riscaldamento a pavimento|Floor heating','Comando della pompa. La portata non è misurata.|Pump command. Flow rate is not measured.'],
-'0490':['Ricircolo acqua calda|Hot water circulation','Comando della pompa che porta acqua calda vicino ai rubinetti.|Command for the pump that brings hot water closer to taps.'],
+'048D':['Riscaldamento a pavimento|Floor heating','Lo stato indica il comando della centralina. La portata non viene misurata.|Pump command. Flow rate is not measured.'],
+'0490':['Ricircolo acqua calda|Hot water circulation','La centralina comanda la pompa di ricircolo. Il flusso ai rubinetti non viene misurato.|Command for the pump that brings hot water closer to taps.'],
 '0105':['Acqua in uscita|Outgoing water','Dalla pompa di calore verso l’impianto.|Water leaving the heat pump.'],
 '0106':['Acqua di ritorno|Returning water','Acqua che rientra nella pompa di calore.|Water returning to the heat pump.'],
 '16A4':['Potenza elettrica|Electrical input','Solo il compressore, esclusi gli altri consumi.|Compressor only, excluding other loads.'],
@@ -560,8 +565,8 @@ const guide={
 '6000':['Acqua calda impostata|Hot water target','Temperatura desiderata nel bollitore.|Desired tank temperature.'],
 '1A54':['Frequenza compressore|Compressor frequency','Indica il ritmo di lavoro del compressore.|Indicates compressor speed.']};
 function explain(k){
- const [title,desc]=guide[k]||[labels[k],'Lettura di esempio della centralina.|Sample controller reading.'];
- const box=$('friendly');box.replaceChildren();node('h2',tr(title),box);node('strong',k==='048D'||k==='0490'?tr('Comando |Command ')+show(k):show(k),box);node('p',tr(desc),box);
+ const [title,desc]=guide[k]||[labels[k],'Dato della centralina.|Controller reading.'];
+ const box=$('friendly');box.replaceChildren();node('h2',tr(title),box);node('strong',['048D','0490','0480'].includes(k)?tr({'048D':'Pompa |Pump ','0490':'Ricircolo |Circulation ','0480':'Compressore |Compressor '}[k])+componentState(k,val(k),en).toLowerCase():show(k),box);node('p',tr(desc),box);
  if(!$('detail').open)$('details5').open=false;
 }
 
