@@ -1,0 +1,35 @@
+[Unit]
+Description=OptoBerry private recovery
+After=optoberry-access.service
+Requires=optoberry-access.service
+PartOf=optoberry-access.service
+
+[Service]
+ExecStart=/usr/bin/python3 -B /opt/optoberry/current/recovery.py
+RuntimeDirectory=optoberry-recovery
+RuntimeDirectoryMode=0711
+StateDirectory=optoberry-recovery
+StateDirectoryMode=0700
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/etc/optoberry /var/lib/optoberry
+InaccessiblePaths=-/etc/optoberry/mqtt.pass -/etc/nginx/optoberry
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+LimitCORE=0
+MemoryMax=180M
+Nice=15
+CPUQuota=70%
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

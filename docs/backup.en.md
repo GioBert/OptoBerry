@@ -4,9 +4,24 @@
 
 Standard setup asks for home and plant names before starting the reader. Use short labels without addresses or personal details. Each installation gets a private UUID v4 even when names match. Choose **Rename** in the console to change both names and refresh the system backup. The UUID stays the same. One instance per installation, no central directory or geolocation.
 
-## Prepare backups
+## In a browser with the private HTTPS gateway
 
-Choose an action and archive under **Configuration → Backup**. Run the displayed command in the Pi admin console. Alternatively open the menu directly.
+Open **Configuration** to view or edit home and plant names. The UUID stays unchanged. Refresh your configuration backup after renaming. Protected actions require the shared password again. The heat pump remains read-only.
+
+Under **Backup and restore**, choose **Configuration** or **History**.
+
+1. Select **Create backup** and download the private .agekey file. Check the download. Each backup uses a different key.
+2. Enter the panel password and download the matching .age file. Keep the key separately in a vault. Lost keys cannot be recovered.
+3. To verify, select **Restore**, choose both files and enter the password. The Pi receives the key over HTTPS for verification. Close the preview to leave data unchanged.
+4. Check the summary, enter the password again and confirm to apply. Configuration restores profile files for the same installation and restarts the panel. Restored MQTT settings stay pending and the existing connection remains active. Reader flags take effect on next startup. History adds missing samples and retains newer data. Conflicting sequences, a different identity or more than 30 distinct recovered surveys stop recovery. Recovered surveys are kept separately from reader rotation.
+
+Use trusted files only. The ID identifies the installation without certifying file origin. One session at a time, 1 GiB per archive, 5 million samples. Allow at least 3600 MiB free on the Pi for history and enough device storage for downloads. Private job files expire after 20 minutes idle. Previous configuration files remain under /var/lib/optoberry-recovery for administrators only. Power loss may interrupt a multi-file restore. For empty storage use the administrative procedure below.
+
+After installing the updated panel and gateway, install systemd/optoberry-recovery.service under /etc/systemd/system and enable it after daemon-reload. Requires age, initialized identity, standard panel with --installed-profile and gateway on the same host. Use a private proxy forwarding Origin, cookies, custom headers and 768 KiB POSTs. Keep the Unix socket and local panel private. Stop and disable optoberry-recovery.service to turn browser management off.
+
+## Prepare backups from the console
+
+Without the web recovery service, choose an action and archive under **Configuration → Backup**. Run the displayed command in the Pi admin console. Alternatively open the menu directly.
 
 ```sh
 sudo python3 -B /opt/optoberry/current/optoberry.py backup

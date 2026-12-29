@@ -4,9 +4,24 @@
 
 L’installazione standard chiede il nome della casa e quello dell’impianto prima di avviare il lettore. Scegli nomi brevi senza indirizzi o dati personali. Ogni installazione ha un UUID v4 privato distinto anche a parità di nomi. Per cambiare entrambi i nomi usa **Rinomina** nella console e rinnova la copia di sistema. L’UUID resta invariato. Un’istanza per installazione, senza registro centrale o geolocalizzazione.
 
-## Prepara le copie
+## Dal browser con il gateway HTTPS privato
 
-In **Configurazione → Backup** scegli operazione e archivio. Esegui il comando mostrato nella console amministrativa del Pi. Puoi anche aprire il menu con il comando seguente.
+In **Configurazione** controlla i nomi di casa e impianto e usa **Modifica nomi**. L’UUID resta lo stesso. Aggiorna il backup della configurazione dopo ogni modifica. Il pannello chiede di nuovo la password condivisa per le operazioni protette. La regolazione rimane in sola lettura.
+
+In **Backup e ripristino**, scegli **Configurazione** oppure **Storico**.
+
+1. Premi **Crea backup** e scarica la chiave privata .agekey. Controlla che il download sia riuscito. Ogni copia ha una chiave diversa.
+2. Inserisci la password del pannello e scarica il file .age con lo stesso nome di base. Sposta la chiave in una cassaforte separata dal file. Senza chiave non puoi recuperare i dati.
+3. Per verificare, premi **Ripristina**, seleziona entrambi i file e inserisci la password. La chiave viene trasmessa al Pi via HTTPS per la verifica. Chiudi il riepilogo per uscire senza modificare i dati.
+4. Per applicare, controlla il riepilogo, reinserisci la password e conferma. La configurazione ripristina i file del profilo sulla stessa installazione e riavvia il pannello. I parametri MQTT recuperati rimangono in attesa, il collegamento attivo è conservato. Le opzioni del lettore valgono al successivo avvio. Lo storico aggiunge i campioni mancanti e conserva i successivi. Una sequenza in conflitto, una diversa identità o più di 30 rilievi distinti nell’archivio recuperato fermano il ripristino. I rilievi recuperati restano separati dalla rotazione del lettore.
+
+Usa solo copie fidate. L’identità identifica l’installazione, senza certificare la provenienza del file. Una sessione alla volta, massimo 1 GiB per archivio, 5 milioni di campioni. Prevedi almeno 3600 MiB liberi sul Pi per lo storico e spazio sul dispositivo per il download. I dati temporanei del servizio sono privati e scadono dopo 20 minuti di inattività. Una copia locale dei file di configurazione precedenti resta accessibile al solo amministratore in /var/lib/optoberry-recovery. Il ripristino di più file può rimanere incompleto in caso di interruzione elettrica. Per una memoria vuota usa la procedura amministrativa seguente.
+
+Per abilitare la funzione dopo l’installazione del pannello e del gateway aggiornati, installa systemd/optoberry-recovery.service in /etc/systemd/system e abilitalo dopo daemon-reload. Occorrono age, identità inizializzata, pannello standard con --installed-profile e gateway nello stesso sistema. Usa un proxy privato che inoltri Origin, cookie e intestazioni personalizzate e ammetta POST da 768 KiB. Non esporre il socket Unix o il pannello locale. Per disattivare la gestione web ferma e disabilita optoberry-recovery.service.
+
+## Prepara le copie da console
+
+Senza il servizio di gestione web, in **Configurazione → Backup** scegli operazione e archivio. Esegui il comando mostrato nella console amministrativa del Pi. Puoi anche aprire il menu con il comando seguente.
 
 ```sh
 sudo python3 -B /opt/optoberry/current/optoberry.py backup

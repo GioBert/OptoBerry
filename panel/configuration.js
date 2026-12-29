@@ -434,3 +434,153 @@ function displaySettings(d,right,rows){
  node(help,'p',t('Il menu segue Vitotronic 200 WO1C, 5817955 IT, 11/2023, pp. 26–34, 39–43 e 87–94. Le voci disponibili dipendono dall’impianto. Un trattino indica un dato non disponibile.|Based on Vitotronic 200 WO1C, 5817955 IT, 11/2023, pp. 26–34, 39–43 and 87–94. Available items depend on the system. A dash means unavailable.'));
  node(help,'p',t('Le misure in diretta restano attuali anche scegliendo un’altra acquisizione. La curva riporta i punti letti sul display alla data indicata. La mandata misurata può riferirsi al bollitore.|Live readings stay current when you select another snapshot. The curve shows points from the display on the stated date. Measured flow may serve the cylinder.'));
 }
+
+async function setupRecovery(){
+ const modal=$('obDialog'), fields=$('obFields'), next=$('obNext'), close=$('obClose');
+ const errors={
+  401:'Accedi di nuovo.|Sign in again.',
+  403:'Verifica la password del pannello.|Check the panel password.',
+  429:'Attendi un minuto e riprova.|Wait a minute and try again.',
+  space:'Spazio insufficiente sul Raspberry.|Insufficient space on the Raspberry Pi.',
+  busy:'Un’altra operazione è in corso. Riprova tra poco.|A job is already running. Try again shortly.',
+  conflict:'Identità diversa o campioni in conflitto. Nessun dato sostituito.|Different identity or conflicting samples. No data replaced.',
+  invalid:'Controlla i dati, il tipo di archivio, la chiave e lo spazio disponibile.|Check the details, archive type, key and free space.'
+ };
+ let job='', busy=false;
+ function message(value,error=false){$('obMsg').className=error?'error':'';$('obMsg').textContent=value}
+ async function api(op,args={},chunk=null){
+  const headers={'X-OptoBerry':'1','Content-Type':chunk?'application/octet-stream':'application/json'};
+  if(chunk){headers['X-Job']=job;headers['X-Offset']=String(args.offset)}
+  const r=await fetch('/recovery/'+op,{method:'POST',headers,body:chunk||JSON.stringify(args),cache:'no-store',redirect:'error'});
+  if(!r.ok)throw Error(errors[r.status]|| (r.status===400?errors.invalid:'Operazione interrotta. Verifica lo stato prima di riprovare.|Operation interrupted. Check status before retrying.'));
+  if(op==='download')return r.blob();
+  const data=await r.json();
+  if(data.error)throw Error(errors[data.error]||errors.invalid);
+  return data;
+ }
+ function show({names}){
+  $('obHome').textContent=names[0];$('obPlant').textContent=names[1];
+  $('obProfile').hidden=false;$('backup').hidden=true;
+ }
+ try{show(await api('profile'))}catch{return}
+ close.ariaLabel=t('Chiudi|Close');
+ function input(title,type='text',value=''){
+  const label=document.createElement('label'), el=document.createElement('input');
+  label.textContent=t(title);el.type=type;el.required=true;
+  if(type==='text'){el.value=value;el.maxLength=64}
+  if(type==='password')el.autocomplete='current-password';
+  if(type==='file')el.accept=value;
+  label.append(el);fields.append(label);return el;
+ }
+ const password=()=>input('Password attuale del pannello|Current panel password','password');
+ function step(text,fn){
+  next.textContent=t(text);
+  next.onclick=async()=>{
+   if(busy||[...fields.querySelectorAll('input')].some(i=>!i.reportValidity()))return;
+   next.disabled=close.disabled=busy=true;message(t('Operazione in corso…|Working…'));
+   try{await fn()}catch(err){
+    message(t(err.message.includes('|')?err.message:'Operazione interrotta. Controlla la connessione e lo stato prima di riprovare.|Interrupted. Check your connection and status before retrying.'),true)
+   }finally{busy=close.disabled=next.disabled=false}
+  };
+ }
+ function finish(text){
+  fields.replaceChildren();$('obIntro').textContent='';message(text);
+  step('Chiudi|Close',()=>modal.close());
+ }
+ function start(title,help){
+  fields.replaceChildren();message('');$('obTitle').textContent=t(title);$('obIntro').textContent=t(help);
+ }
+ function save(blob,name){
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }
+ async function wait(){
+  const start=Date.now();
+  for(;;){
+   const state=await api('status',{job});
+   if(state.done)return state;
+   message(t('Elaborazione in corso. Lascia aperta la pagina.|Processing. Keep this page open.')+' '+Math.round((Date.now()-start)/1000)+' s');
+   await new Promise(resolve=>setTimeout(resolve,1500));
+  }
+ }
+ close.onclick=()=>modal.close();
+ modal.oncancel=e=>{if(busy)e.preventDefault()};
+ modal.onclose=()=>{
+  if(job)api('cancel',{job}).catch(()=>{});
+  job='';fields.replaceChildren();next.onclick=null;message('');
+ };
+ $('obEdit').onclick=()=>{
+  start('Modifica nomi|Edit names','L’identità e lo storico restano invariati.|Identity and history stay unchanged.');
+  const home=input('Nome casa|Home name','text',$('obHome').textContent);
+  const plant=input('Nome impianto|Plant name','text',$('obPlant').textContent);
+  const pass=password();
+  step('Salva nomi|Save names',async()=>{
+   show(await api('rename',{names:[home.value.trim(),plant.value.trim()],password:pass.value}));
+   finish(t('Nomi salvati. Aggiorna il backup della configurazione.|Names saved. Refresh the configuration backup.'));
+  });
+  modal.showModal();
+ };
+ for(const button of document.querySelectorAll('#obBackup button'))button.onclick=()=>{
+  const {kind,op}=button.dataset, history=kind==='history';
+  const label=t(history?'Storico|History':'Configurazione|Configuration');
+  if(op==='export'){
+   const base='OptoBerry-'+kind+'-'+new Date().toISOString().slice(0,19).replaceAll(':','-');
+   start(label+' · Backup','1 di 2 · Scarica una chiave nuova per questa copia. Conservala separatamente. Se la perdi, il backup sarà inutilizzabile.|1 of 2 · Download a new key for this copy. Store it separately. If lost, the backup cannot be opened.');
+   step('Scarica chiave|Download key',async()=>{
+    const {key}=await api('key');
+    const pub=key.match(/age1[a-z0-9]{58}/)?.[0];
+    if(!pub)throw Error(errors.invalid);
+    save(new Blob([key]),base+'.agekey');
+    start(label+' · Backup','2 di 2 · Verifica di avere salvato il file .agekey prima di scaricare il backup cifrato. Lo storico può richiedere diversi minuti.|2 of 2 · Check that the .agekey file is saved before downloading the encrypted backup. History can take several minutes.');
+    const pass=password();
+    step('Scarica backup|Download backup',async()=>{
+     job=(await api('export',{kind,public:pub,password:pass.value})).job;
+     pass.value='';
+     const info=await wait();
+     message(t('Trasferimento in corso…|Downloading…'));
+     const blob=await api('download',{job});
+     if(!blob.size||blob.size!==info.size)throw Error(errors.invalid);
+     save(blob,base+'.age');
+     finish(t('Download avviato. Conserva entrambi i file in posti separati.|Download started. Store both files separately.')+'\n'+base+'.age');
+    });
+   });
+  }else{
+   start(label+' · '+t('Ripristino|Restore'),'Seleziona il backup e la chiave associata. Prima della conferma verranno verificati senza cambiare i dati.|Select the backup and matching key. Both will be checked before any changes.');
+   const file=input('Archivio cifrato|Encrypted archive','file','.age');
+   const key=input('Chiave privata|Private key','file','.agekey,.txt');
+   const pass=password();
+   step('Verifica backup|Verify backup',async()=>{
+    const archive=file.files[0];
+    if(!archive.size||archive.size>1073741824||key.files[0].size>800)throw Error(errors.invalid);
+    job=(await api('upload',{kind,size:archive.size,password:pass.value})).job;
+    pass.value='';
+    const stride=786432;
+    for(let offset=0;offset<archive.size;offset+=stride){
+     message(t('Caricamento|Uploading')+' '+Math.floor(100*offset/archive.size)+'%');
+     await api('chunk',{offset},archive.slice(offset,offset+stride));
+     await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    await api('inspect',{job,key:await key.files[0].text()});
+    const result=await wait();
+    start(label+' · '+t('Conferma|Confirm'),history?
+     'Aggiunge solo campioni mancanti. I dati più recenti saranno conservati.|Only missing samples are added. Newer data will be preserved.':
+     'Sostituisce nomi, schede, riferimenti e opzioni locali. Conserva le credenziali e la connessione MQTT. Il pannello si riavvierà.|Replaces names, equipment, references and local settings. Credentials and active MQTT are preserved. The panel will restart.');
+    const summary=document.createElement('strong');
+    summary.textContent=new Date(result.created*1000).toLocaleString(locale)+' · '+(history?
+     result.rows.toLocaleString(locale)+t(' campioni, da aggiungere | samples, to add ')+result.added.toLocaleString(locale):result.names.join(' / '));
+    fields.append(summary);
+    const confirm=password();
+    step('Conferma ripristino|Confirm restore',async()=>{
+     await api('apply',{job,password:confirm.value});confirm.value='';
+     const result=await wait();
+     show(await api('profile'));
+     finish(history?t('Campioni aggiunti · |Samples added · ')+result.added.toLocaleString(locale):
+      t('Configurazione ripristinata. Ricarica la pagina.|Configuration restored. Reload the page.'));
+    });
+   });
+  }
+  modal.showModal();
+ };
+}
+if(location.protocol==='https:'&&location.hostname)setupRecovery();

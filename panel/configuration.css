@@ -124,3 +124,43 @@ code{font:600 13px monospace;color:var(--accent);margin-right:12px}
 .recovery p {margin: .85rem 0}
 .recovery code {user-select: all}
 .recovery :focus-visible {outline: 2px solid var(--accent); outline-offset: 3px}
+
+.ob{margin-block:18px;background:white;color:var(--ink);border:1px solid var(--line);border-radius:16px}
+.obNames,.obTop,.obGrid article>div,.ob h3,#obControls{display:flex;align-items:center;gap:10px}
+.obNames,.obTop{justify-content:space-between}
+.obNames{padding:18px 22px;background:#edf6f1;border-radius:16px 16px 0 0;gap:20px}
+.obNames>div{flex:1;min-width:0}
+.obNames span,.ob p{color:var(--muted);font-size:14px;line-height:1.55}
+.obNames strong{display:block;font-size:19px;overflow-wrap:anywhere}
+.ob button{font:inherit;font-weight:600;background:white;min-height:42px;padding:9px 15px;border-radius:10px;border:1px solid #bdcfc9;color:var(--accent);cursor:pointer}
+.ob button:hover{background:#e4f2eb}
+.ob button.obPrimary{background:var(--accent);color:white;border-color:var(--accent)}
+.ob button.obPrimary:hover{background:#00513d}
+.ob button:disabled{opacity:.55;cursor:wait}
+#obBackup{padding:20px 22px 22px}
+.ob h2,.ob h3{margin:0;line-height:1.25;font-size:21px}
+.ob h3{font-size:18px}
+.ob p{margin:6px 0 16px}
+.ob svg{width:24px;height:24px;stroke:var(--accent);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.obGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.obGrid article{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:13px;padding:18px}
+.obGrid article>div{margin-top:auto;flex-wrap:wrap}
+.obGrid article p{margin:10px 0 18px}
+#obDialog{margin:auto;width:min(460px,94vw);max-height:92dvh;padding:22px;box-shadow:0 16px 60px #102f2c33;overflow-wrap:anywhere}
+#obDialog::backdrop{background:#142c2c75}
+#obClose{font-size:23px;padding:0;width:42px;flex-shrink:0}
+#obFields label{display:block;font-weight:600;margin:12px 0}
+#obFields input{display:block;width:100%;margin-top:5px;border:1px solid #aac2b8;border-radius:8px;padding:10px;font:inherit;font-weight:400;background:#fff;color:var(--ink)}
+#obControls{justify-content:flex-end}
+#obFields strong{font-size:17px;line-height:1.45}
+#obMsg{white-space:pre-line;font-weight:600;color:var(--accent)}
+#obMsg.error{color:#982b12}
+@media(max-width:680px){
+.obNames{display:grid;grid-template-columns:1fr;padding:16px;gap:10px}
+.obGrid{grid-template-columns:1fr;gap:12px}
+#obBackup,.obGrid article,#obDialog{padding:15px}
+.ob button{padding:9px 12px;font-size:14px}
+.obNames button{justify-self:start}
+.ob input{font-size:16px!important}
+.ob h2{font-size:19px}
+}

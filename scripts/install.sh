@@ -18,7 +18,7 @@ python3 -B tests/run.py
 python3 -B wo1c/test_reference.py
 useradd -r -M -U -d /var/lib/optoberry -s /usr/sbin/nologin optoberry
 install -d -m755 /etc/optoberry /opt/optoberry/0.5.2
-install -m644 src/backup.py src/equipment.py src/diagnostics.py src/alerts.py src/publisher.py tests/test_publisher.py systemd/optoberry-mqtt.service src/protocol.py src/survey.py src/wo1c_live.py src/wo1c_plus.py src/cycles.py src/validation.py tests/test_validation.py src/catalog.json src/optoberry.py src/frost24.py src/frost24_report.py tests/test_optoberry.py systemd/optoberry.service examples/config.toml /opt/optoberry/0.5.2/
+install -m644 src/recovery.py src/backup.py src/equipment.py src/diagnostics.py src/alerts.py src/publisher.py tests/test_publisher.py systemd/optoberry-mqtt.service src/protocol.py src/survey.py src/wo1c_live.py src/wo1c_plus.py src/cycles.py src/validation.py tests/test_validation.py src/catalog.json src/optoberry.py src/frost24.py src/frost24_report.py tests/test_optoberry.py systemd/optoberry.service examples/config.toml /opt/optoberry/0.5.2/
 ln -s 0.5.2 /opt/optoberry/current
 install -m640 -o root -g optoberry examples/config.toml /etc/optoberry/config.toml
 install -m644 systemd/optoberry.service /etc/systemd/system/

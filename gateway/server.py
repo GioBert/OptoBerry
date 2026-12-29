@@ -1,4 +1,4 @@
-"""Optional HTTPS session gateway for the read-only OptoBerry panel."""
+"""HTTPS gateway with optional private profile and recovery service."""
 import asyncio
 import ctypes
 import hashlib
@@ -16,6 +16,7 @@ from yarl import URL
 
 ROOT = Path(__file__).resolve().parent
 SOCKET = '/run/optoberry-access/admin.sock'
+RECOVERY = '/run/optoberry-recovery/api.sock'
 COOKIE = '__Host-optoberry'
 PAGES = ('/', '/energy', '/configuration', '/open')
 ASSETS = ('/auth/style.css', '/auth/access.js')
@@ -95,6 +96,8 @@ class Access:
             return resp
         if req.path not in ('/auth/login', '/auth/reset'):
             raise web.HTTPForbidden()
+        if not 0 < (req.content_length or 0) <= 8192:
+            raise web.HTTPBadRequest()
         form = await req.post()
         password = form.get('password', '').encode()
         reset = req.path == '/auth/reset'
@@ -137,10 +140,74 @@ class Access:
                             secure=True, httponly=True, samesite='Lax')
             raise resp
 
+    async def recovery(self, req, key):
+        import json
+        from aiohttp import UnixConnector
+        if not self.valid(key):
+            raise web.HTTPUnauthorized()
+        if (req.method != 'POST' or req.headers.get('Origin') != 'https://' + req.host
+                or req.headers.get('X-OptoBerry') != '1'):
+            raise web.HTTPForbidden()
+        action = req.path.split('/')[-1]
+        if action not in ('profile','rename','key','export','upload','chunk','inspect',
+                           'status','download','apply','cancel'):
+            raise web.HTTPNotFound()
+        headers = {'X-Owner': hashlib.sha256(key[1].encode()).hexdigest()}
+        if action == 'chunk':
+            if req.content_type != 'application/octet-stream' or not 0 < (req.content_length or 0) <= 786432:
+                raise web.HTTPBadRequest()
+            payload = await req.read()
+            headers.update(job=req.headers.get('X-Job',''), offset=req.headers.get('X-Offset',''))
+        else:
+            if req.content_type != 'application/json' or not 0 < (req.content_length or 0) <= 8192:
+                raise web.HTTPBadRequest()
+            try:
+                args = await req.json()
+            except ValueError:
+                raise web.HTTPBadRequest() from None
+            if not isinstance(args, dict):
+                raise web.HTTPBadRequest()
+            if action in ('rename','export','upload','apply'):
+                async with self.lock:
+                    now = time.monotonic()
+                    self.failures = [t for t in self.failures if now-t < 60]
+                    if len(self.failures) >= 8:
+                        raise web.HTTPTooManyRequests()
+                    password = args.pop('password', '')
+                    if not (isinstance(password, str) and 0 < len(password) <= 1024
+                            and '\0' not in password and await asyncio.to_thread(self.verify, password.encode())):
+                        self.failures.append(now)
+                        raise web.HTTPForbidden()
+            payload = json.dumps(args).encode()
+            headers['Content-Type'] = 'application/json'
+        if not self.valid(key):
+            raise web.HTTPUnauthorized()
+        try:
+            async with ClientSession(connector=UnixConnector(path=RECOVERY),
+                    timeout=ClientTimeout(total=None, sock_read=30)) as client:
+                async with client.post('http://localhost/'+action, data=payload,
+                                       headers=headers, allow_redirects=False) as r:
+                    if not self.valid(key):
+                        raise web.HTTPUnauthorized()
+                    if action == 'download' and r.status == 200:
+                        out = web.StreamResponse(headers={'Content-Type':'application/octet-stream',
+                                                         'Content-Length':str(r.content_length)})
+                        await out.prepare(req)
+                        async for part in r.content.iter_chunked(131072):
+                            if not self.valid(key):
+                                break
+                            await out.write(part)
+                        return out
+                    return web.Response(status=r.status, body=await r.read(), content_type='application/json')
+        except (ClientError, TimeoutError):
+            raise web.HTTPServiceUnavailable() from None
+
     async def handle(self, req):
         if req.host not in self.hosts:
             raise web.HTTPForbidden()
         key = (req.host, req.cookies.get(COOKIE))
+        if req.path.startswith('/recovery/'):
+            return await self.recovery(req, key)
         if req.method == 'POST':
             return await self.submit(req, key)
         if req.method not in ('GET', 'HEAD'):
@@ -187,7 +254,7 @@ class Access:
             yield
 
     def app(self):
-        app = web.Application(client_max_size=8192)
+        app = web.Application(client_max_size=786433)
         app.cleanup_ctx.append(self.connect)
         app.on_response_prepare.append(secure)
         app.router.add_route('*', '/{path:.*}', self.handle)

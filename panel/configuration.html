@@ -16,8 +16,38 @@
 <div id="notice" role="status" hidden></div>
 <div class="heading"><div><div class="eyebrow">Vitocal 200-S</div>
 <h1 data-t="Configurazione|Configuration"></h1></div>
-<strong id="lock" data-t="Solo lettura|Read only"></strong></div>
+<strong id="lock" data-t="Pompa in sola lettura|Pump read only"></strong></div>
 <p id="status" role="status">…</p>
+<section class="card ob" id="obProfile" hidden>
+<div class="obNames">
+<div><span data-t="Casa|Home"></span><strong id="obHome"></strong></div>
+<div><span data-t="Impianto|Plant"></span><strong id="obPlant"></strong></div>
+<button id="obEdit" data-t="Modifica nomi|Edit names"></button>
+</div>
+<div id="obBackup">
+<h2 data-t="Backup e ripristino|Backup and restore"></h2>
+<p data-t="Salva i file cifrati sul tuo dispositivo. Per ripristinarli conserva anche la chiave separatamente.|Save encrypted files to your device. Keep the key separately for recovery."></p>
+<div class="obGrid">
+<article>
+<h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg><span data-t="Configurazione|Configuration"></span></h3>
+<p data-t="Nomi, schede, riferimenti e opzioni locali. Sono esclusi credenziali e permessi di scrittura.|Names, equipment, references and local options. Credentials and write permissions are excluded."></p>
+<div><button class="obPrimary" data-op="export" data-kind="system" data-t="Crea backup|Create backup"></button><button data-op="upload" data-kind="system" data-t="Ripristina|Restore"></button></div>
+</article>
+<article>
+<h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v5h5M3 9a9 9 0 1 1 0 6M12 6v6l4 2"/></svg><span data-t="Storico|History"></span></h3>
+<p data-t="Campioni e rilievi salvati da OptoBerry. Il ripristino conserva i dati più recenti. Home Assistant è escluso.|OptoBerry samples and surveys. Restoring keeps newer data. Home Assistant is excluded."></p>
+<div><button class="obPrimary" data-op="export" data-kind="history" data-t="Crea backup|Create backup"></button><button data-op="upload" data-kind="history" data-t="Ripristina|Restore"></button></div>
+</article>
+</div>
+</div>
+</section>
+<dialog id="obDialog" class="ob" aria-labelledby="obTitle">
+<div class="obTop"><h2 id="obTitle"></h2><button id="obClose" aria-label="Chiudi">×</button></div>
+<p id="obIntro"></p>
+<div id="obFields"></div>
+<p role="status" id="obMsg"></p>
+<div id="obControls"><button id="obNext" class="obPrimary"></button></div>
+</dialog>
 <details class="card fold" id="backup">
 <summary>Backup</summary>
 <div class="recovery">
