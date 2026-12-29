@@ -56,3 +56,11 @@ When a proxy uses HTTP Basic authentication, background icon requests may trigge
 ## HTTPS panel access
 
 [Sign in, sign out and recover a password](../gateway/README.md#english) on a private panel with the optional session gateway.
+
+## Private equipment cards
+
+The panel works without an inventory. To show equipment, prepare a file outside Git following the [synthetic example](../examples/equipment.json). Append `--equipment-file /etc/optoberry/equipment.json` to the existing panel arguments. Use a regular UTF-8 file readable only by the administrator and panel service. Invalid explicit profiles prevent startup. Validate in isolation first.
+
+Schema 1 accepts up to 32 entries in 32 KiB. Each has 1–16 distinct keys, a label, model and up to 8 notes. The first key opens the detail. Use read plan addresses or lowercase local identifiers. Plain text fields allow up to 180 characters, optionally Italian and English separated by `|`. Omit serial numbers, addresses and personal data. Everyone with panel access can read these fields at `/equipment.json`. Demo mode ignores them. Keep source files, images and credentials separate.
+
+When migrating, retain the previous key associations and review uncertain models. To roll back, retain the external file and remove the argument before starting the previous panel. No history conversion or MQTT publication.

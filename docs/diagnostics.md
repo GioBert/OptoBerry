@@ -56,3 +56,11 @@ Se il proxy richiede una password HTTP Basic, anche una richiesta automatica di 
 ## Accesso al pannello HTTPS
 
 [Accesso, uscita e recupero password](../gateway/README.md) per un pannello privato con sessioni. Il gateway è facoltativo.
+
+## Schede componenti private
+
+Il pannello ordinario funziona senza inventario. Per mostrare le schede, prepara fuori da Git un file come [l’esempio sintetico](../examples/equipment.json) e aggiungi agli argomenti esistenti del pannello `--equipment-file /etc/optoberry/equipment.json`. Usa un file regolare UTF-8 leggibile soltanto dall’amministratore e dal servizio del pannello. Un file indicato ma non valido impedisce l’avvio. Verificalo prima in isolamento.
+
+Lo schema 1 accetta fino a 32 schede in 32 KiB. Ogni scheda associa da 1 a 16 chiavi distinte a etichetta, modello e fino a 8 note. La prima chiave apre il dettaglio. Usa indirizzi del piano di lettura o identificatori locali minuscoli. Testi semplici di massimo 180 caratteri, facoltativamente italiano e inglese separati da `|`. Evita matricole, indirizzi e informazioni personali. Tutti gli utenti del pannello possono leggere questi campi da `/equipment.json`. La demo li ignora. Il file originale, le immagini e le credenziali restano esterni.
+
+Per migrare, associa le vecchie schede alle stesse chiavi e controlla i modelli incerti. Per tornare alla versione precedente conserva il profilo separato e rimuovi l’argomento prima di avviare il vecchio pannello. Nessuna conversione dello storico o pubblicazione MQTT.

@@ -310,7 +310,13 @@ async def exchange(args):
         await writer.wait_closed()
 
 
-def create(demo=False, *, live_display=False):
+def create(demo=False, *, live_display=False, equipment_file=None):
+    from equipment import inventory
+    parts = [] if demo else inventory(equipment_file)
+
+    async def equipment(request):
+        return web.json_response(parts)
+
     panel = Panel(demo, live_display=live_display)
     app = web.Application(middlewares=[local], client_max_size=1024)
     app.on_response_prepare.append(headers)
@@ -318,6 +324,7 @@ def create(demo=False, *, live_display=False):
         async def display_asset(request):
             return web.FileResponse(ROOT / ('display.' + request.match_info['ext']))
         app.router.add_get('/display.{ext:js|css}', display_asset)
+    app.router.add_get('/equipment.json', equipment, allow_head=False)
     app.router.add_get('/open', open_panel, allow_head=False)
     app.router.add_get('/settings.json', panel.configuration, allow_head=False)
     app.router.add_get('/events', panel.stream, allow_head=False)
@@ -331,6 +338,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--demo', action='store_true')
     parser.add_argument('--live-display', action='store_true', help='Enable the read-only WO1C display')
+    parser.add_argument('--equipment-file', type=Path, help='Private equipment inventory (JSON)')
     args = parser.parse_args()
-    web.run_app(create(args.demo, live_display=args.live_display), host='127.0.0.1', port=8787, access_log=None,
+    web.run_app(create(args.demo, live_display=args.live_display, equipment_file=args.equipment_file), host='127.0.0.1', port=8787, access_log=None,
                 shutdown_timeout=2, handler_cancellation=True)

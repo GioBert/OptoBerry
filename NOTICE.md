@@ -17,3 +17,9 @@ The [MIT licence](LICENSE) covers original OptoBerry contributions. Third-party 
 - [Settings](docs/diagnostics.en.md) · synthetic example. Keep photos, logs and exports out of public issues.
 
 Research references include ViessData and [Vitohome](https://github.com/SoulSolistice/esphome_vitohome/blob/56efb072ca6ee7402a68418be5c0fea93ee1bf58/NOTICE.md) (GPL-3.0). Their catalogues are excluded. Separately installed dependencies retain their own licences.
+
+## Verifiche WO1C · WO1C validation
+
+Le preferenze derivano da un confronto tra eventi Vitosoft 8318, 8168 e 8163, letture Optolink e display. Confermati sul dispositivo italiano, Celsius e nome CR1. Fahrenheit e le altre lingue restano associazioni da tabella. [OpenV 420](https://github.com/openv/openv/issues/420) riguarda una famiglia diversa. Per la campagna diagnostica, [Optolink Splitter 88](https://github.com/philippoo66/optolink-splitter/discussions/88) è un riferimento di ricerca. Le coppie 130B/B446 sono osservazioni sperimentali, senza prova dell’esito del ciclo. Esempi sintetici, nessun catalogo sorgente, profilo domestico, foto o manuale incluso nelle modifiche.
+
+Preference mappings compare Vitosoft events 8318, 8168 and 8163 with Optolink readings and the display. Italian, Celsius and HC1 name were verified on the device. Fahrenheit and other languages remain table mappings. OpenV issue 420 covers another family. Optolink Splitter discussion 88 informed the diagnostic study. Experimental 130B/B446 pairs do not prove cycle success. The examples are synthetic. These changes exclude source catalogues, household profiles, photos and manuals.

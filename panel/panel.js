@@ -381,26 +381,38 @@ function render(){
  put($('sys'),t('live')+'   '+count+' / 51   ·   '+t('see')+'   '+(last?date(last):'—'));
  if($('detail').open)inspect(detail);
 }
+let equipmentItems=[];
+async function loadInventory(){
+ try{
+  const response=await fetch('/equipment.json',{cache:'no-store'});
+  if(!response.ok)return;
+  equipmentItems=await response.json();
+  buildInventory();
+ }catch{ /* Keep ordinary telemetry available without an inventory. */ }
+}
+function showComponent(k){
+ const card=$('component'),item=equipmentItems.find(entry=>entry.keys.includes(k));
+ card.replaceChildren();
+ card.hidden=!item;
+ if(item){
+  node('b',tr(item.model),card);
+  for(const note of item.notes)node('p',tr(note),card);
+ }
+}
 function buildInventory(){
  const parts=$('parts');
  parts.replaceChildren();
- for(const entry of document.querySelectorAll('template[data-part]')){
-  const button=node('button',tr(entry.dataset.label),parts);
-  button.onclick=()=>inspect(entry.dataset.part.split(' ')[0]);
+ for(const entry of equipmentItems){
+  const button=node('button',tr(entry.label),parts);
+  button.onclick=()=>{inspect(entry.keys[0]);$('details5').open=true;};
  }
  $('equipment').hidden=!parts.childElementCount;
+ if($('detail').open)showComponent(detail);
 }
 function inspect(k){
  if(keys.includes(k))explain(k);else{$('friendly').replaceChildren();$('details5').open=true}
  if(detail!==k||!$('detail').open){
-  const card=$('component');
-  const template=all('template[data-part]').find(x=>x.dataset.part.split(' ').includes(k));
-  card.replaceChildren();
-  card.hidden=!template;
-  if(template){
-   card.append(template.content.cloneNode(true));
-   for(const e of card.querySelectorAll('[data-copy]'))put(e,tr(e.dataset.copy));
-  }
+  showComponent(k);
   $('detail').scrollTop=0;
  }
  if(!keys.includes(k)){
@@ -553,4 +565,4 @@ function explain(k){
  if(!$('detail').open)$('details5').open=false;
 }
 
-translate();connect();
+translate();connect();loadInventory();

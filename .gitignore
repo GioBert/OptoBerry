@@ -25,3 +25,11 @@ initial.json
 local/
 .vscode/
 .DS_Store
+
+# Operator-owned profiles and observations
+equipment.json
+!examples/equipment.json
+display-reference.json
+display-observations.json
+frost24.report.json
+profiles/
