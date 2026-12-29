@@ -100,6 +100,10 @@ Inspect generators, loads and refrigerant data from existing measurements. Expos
 
 Allow an optional dated observation of the controller log and preferences. Never reconstruct weeks from counters or infer a year or operating mode. Only date and time in settings come from the stream. Provide contextual help without editors, resets or device operations. Test navigation, missing data, isolation from local data, stale clock, languages and the absence of commands.
 
+## OB-014 · WO1C
+
+Optional WO1C sampling to compare compressor phase and defrost output. One reader, verified revision, writes disabled and ordinary reads first. Matching signals do not prove cycle success. Test expiry, bounds and gaps with synthetic data. No additional entities or automations.
+
 ## OB-015 · 28 December 2026 · Current scope and data quality
 
 **Approved for the current phase.** OptoBerry communicates with Viessmann systems. Prioritize reliable, efficient and verifiable reads and writes. Residents and integrators need trustworthy values and command outcomes. Register, entity and feature counts are not success criteria.

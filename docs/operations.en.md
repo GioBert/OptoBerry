@@ -37,3 +37,7 @@ Use `sudo systemctl disable --now optoberry` to stop and disable automatic start
 ## Optional MQTT
 
 The base install starts only the collector. Publishing requires Paho MQTT 2, a TLS broker and a local mapping of 23 channels. The separate optoberry-mqtt.service uses systemd credentials and a user without serial access. Allow the optoberry client to publish only to optoberry/v1/state and optoberry/v1/availability. Do not retain telemetry. Provision MQTT Discovery separately with an administrator account. For history continuity check existing IDs, set default_entity_id and assign stable unique_id values. Keep site configuration, certificates and secrets out of the repository.
+
+## Optional diagnostic capture
+
+Off by default. The read-only WO1C monitor checks the revision before sampling. Only for a separately authorized experiment, supply an external `/etc/optoberry/frost24.until` at reader startup containing a Unix deadline in seconds, up to 86,700 seconds ahead. Keep separate runs apart. Samples append to `/var/lib/optoberry/frost24.jsonl`. The reader checks a 24 MB threshold before each sample. Removing the deadline file stops capture at the next check. A failure marker prevents resumption. After completion keep the deadline available and run `frost24_report.py` as the service user. Keep samples and reports private. The summary skips 130B/B446 pairs more than 5 seconds apart and splits episodes across gaps longer than 30 seconds. See OB-014 and the sampling code for scope and limits. No MQTT publication.

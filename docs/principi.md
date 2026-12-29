@@ -109,6 +109,10 @@ Consultare generatori, utilizzatori e circuito frigorifero dalle misure già dis
 
 Rendere consultabile un rilievo facoltativo datato del protocollo e delle preferenze della centralina. Non ricostruire settimane dai contatori né attribuire un anno o un regime ai valori osservati. Leggere solo ora e data dal flusso. Usare guide contestuali, senza editor, ripristini o interventi sul dispositivo. Verificare navigazione, dati mancanti, isolamento dai dati locali, orologio scaduto, lingue e assenza di comandi.
 
+## OB-014 · WO1C
+
+Campagna WO1C facoltativa per confrontare fase del compressore e uscita di sbrinamento. Un solo lettore, revisione verificata, scritture disabilitate, priorità alle letture ordinarie. La coincidenza dei segnali non dimostra l'esito del ciclo. Verificare scadenza, limiti e interruzioni con dati sintetici. Nessuna entità o automazione aggiuntiva.
+
 ## OB-015 · 28 dicembre 2026 · Perimetro attuale e qualità dei dati
 
 **Approvata per la fase corrente.** OptoBerry comunica con i sistemi Viessmann. La priorità è rendere letture e scritture affidabili, efficienti e verificabili. Per utenti e integratori conta potersi fidare di ogni dato e dell’esito di ogni comando. Il numero di registri, entità e funzioni non è un criterio di successo.

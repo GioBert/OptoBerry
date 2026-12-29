@@ -58,7 +58,7 @@ Alerts uses the same status as Messages. Blocks 0700, 0704 and 0708 must be avai
 
 Under Information → Operating log use ▲▼ for weeks, ◀▶ for four rows, OK or tap for details. Press ? for contextual help and ↩ to restore your selection. CW is the displayed week number. The yellow date identifies the observation. The year of each week and the specific channel meanings are unconfirmed. No totals are computed and no gaps are filled.
 
-Under Settings only Time/date reads register 08E0. Language, units, name and qualitative levels come from the physical display observation. The OptoBerry language remains independent. No edits or resets are available.
+Settings reads the clock from 08E0. With read-only WO1C monitoring, optional `/etc/optoberry/display-preferences.enabled` at reader startup and live display enabled, three settings can come from Optolink. Language (7001, one byte), unit (B200, byte 3 of 6) and HC1 name (B280, bytes 2–41 UTF-16LE) expire independently. The reader samples each every 15 minutes. Missing values or values older than 30 minutes fall back to dated observations where available. Bars remain descriptive. The circuit name can be private and is excluded from MQTT. The panel language remains independent. Editing is unavailable.
 
 With --live-display an optional /etc/optoberry/display-observations.json file can be supplied separately from display-reference.json. Keep it outside the repository. Accepted data, including the circuit name, will be visible to Configuration users. Reload after updates. Synthetic example with one row in CW, T.in °C, T.out °C, HP1 h, HP2 h, AC h, NC h order
 
