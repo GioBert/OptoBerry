@@ -4,6 +4,8 @@
 
 [Italiano](quickstart.md) · [Home](../README.en.md)
 
+**Recovering an installation?** Follow [recovery](backup.en.md) before running the installer. Standard setup asks for home and plant names and creates a new private identity.
+
 ## 1. Check hardware
 
 Use Debian 12 or compatible Linux with systemd, Python 3.11+, one CH340 USB adapter (1a86:7523) and WO1C 204D. Confirm the adapter matches the path below. The extended profile requires revision 204d041a0000044e. Other controllers and cables require separate validation. Stop competing readers. Leave writes disabled. Use a fresh system. For an existing installation see [operations](operations.en.md).

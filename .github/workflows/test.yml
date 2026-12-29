@@ -18,3 +18,5 @@ jobs:
         run: |
           docker build -t optoberry-test - < ci/Dockerfile
           docker run --rm -v "$PWD:/src:ro" -w /src optoberry-test bash ci/debian.sh
+      - name: Isolated encrypted recovery
+        run: docker run --rm -v "$PWD:/src:ro" -w /src optoberry-test bash ci/recovery.sh

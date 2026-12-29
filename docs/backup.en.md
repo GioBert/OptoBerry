@@ -1,0 +1,41 @@
+# Recover OptoBerry on fresh storage
+
+[Italiano](backup.md) · [Installation](quickstart.en.md)
+
+Standard setup asks for home and plant names before starting the reader. Use short labels without addresses or personal details. Each installation gets a private UUID v4 even when names match. Choose **Rename** in the console to change both names and refresh the system backup. The UUID stays the same. One instance per installation, no central directory or geolocation.
+
+## Prepare backups
+
+Choose an action and archive under **Configuration → Backup**. Run the displayed command in the Pi admin console. Alternatively open the menu directly.
+
+```sh
+sudo python3 -B /opt/optoberry/current/optoberry.py backup
+```
+
+1. Prepare a dedicated [age](https://github.com/FiloSottile/age) key pair per installation on a trusted computer. With age installed, in a private directory on separate media run `age-keygen -o recovery.agekey` and `age-keygen -y recovery.agekey > recipient.txt`. Keep two protected copies of the private key separate from archives. Losing it prevents recovery. Only recipient.txt is needed on the Pi for export. Protect it against substitution.
+2. **Export** system then history. For each, enter a new absolute .age path and the public file path. Use private local storage with Unix permissions, hard links, ample space and generic dated filenames. Keep a copy off the Pi. Record code revision, provenance and encrypted file SHA-256 separately.
+3. **Verify** both archives on the matching instance or a trusted recovery host. Enter archive and private key paths. Use a regular key file with mode 600. Verification checks decryption, format, identity where available and SQLite integrity in private temporary storage. History requires the system identity. Check provenance against the separate record because anyone with the public key can create another archive. Disconnect key media afterwards. Rehearse recovery periodically.
+
+## Explicit restore
+
+Start with clean Debian and a compatible source revision containing this procedure. Keep Optolink disconnected. Skip ordinary installation.
+
+```sh
+sudo bash scripts/install.sh --recover
+sudo python3 -B /opt/optoberry/current/optoberry.py backup restore system
+sudo python3 -B /opt/optoberry/current/optoberry.py backup restore history
+```
+
+Setup leaves the reader disabled. Enter paths as for verification. Check date, kind and system names before typing RESTORE. A blank system adopts the system archive identity. History is optional and requires that identity and an empty data directory before first startup. No merge, overwrite, write permission or command replay. On failure, preserve originals and restart with fresh storage. Power loss during multi-file publication may leave an incomplete set.
+
+Check profiles, permissions and hardware before connecting. Only after admin review, start separately with `sudo systemctl enable --now optoberry.service` and continue from [step 2](quickstart.en.md). Explicitly reconfigure panel options including --equipment-file to show cards to authorized readers. Never run two readers against the same device.
+
+## Scope and retention
+
+- **system** includes admin-only installation.json, optional equipment.json, initial.json, display-reference.json, display-observations.json and the presence of wo1c.enabled, survey.enabled and display-preferences.enabled under /etc/optoberry. Write permissions always start disabled. Reinstall software and units from source.
+- **history** contains committed data.sqlite samples in sequence order and optional surveys.json under /var/lib/optoberry. Surveys are read separately. Normal retention is seven days of samples and up to 30 surveys. Old data can expire after restart. Keep encrypted originals for previous intervals only as long as needed.
+- **Excluded** commands and outcomes, caches, attempts and temporary campaigns, custom catalogs, OS, networking, overrides, photos, users, keys, sessions, MQTT and Home Assistant data. Configure access and integrations separately. Panel JSON and CSV remain reference exports. No automatic replication.
+
+## Format
+
+age X25519 recipient, UTF-8 JSON Lines. The optoberry v2 header holds kind, UUID, Unix creation time, names (placeholders for history) and allowed files. Each sample contains sequence, UTC, local ISO time with offset, address, hex payload, value, unit, quality and hex frame. Final rows count. Limits are 4 MiB header, five million samples, 2 KiB per data row. Trial v1 home and plant fields migrate to names in memory. Unknown versions are rejected. Only these schemas are supported, excluding disk images and arbitrary databases.

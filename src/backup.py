@@ -1,0 +1,334 @@
+"""Local administrator recovery. Never load a supplied database or extract paths."""
+import argparse
+from contextlib import closing
+from datetime import datetime
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sqlite3
+import stat
+import subprocess
+import tempfile
+import time
+from uuid import UUID, uuid4
+
+from protocol import PLAN
+from wo1c_plus import HISTORY
+
+ETC = Path('/etc/optoberry')
+STATE = Path('/var/lib/optoberry')
+PROFILE = 'installation.json'
+FLAGS = {'wo1c.enabled', 'survey.enabled', 'display-preferences.enabled'}
+SETTINGS = FLAGS | {'equipment.json', 'initial.json', 'display-reference.json',
+                    'display-observations.json'}
+LIMIT = 4 * 1024 * 1024
+MAX_ROWS = 5_000_000
+
+
+def require(condition):
+    if not condition:
+        raise ValueError('invalid recovery input')
+
+
+def identity(data):
+    require(isinstance(data, dict) and set(data) == {'id', 'names'}
+            and isinstance(data['id'], str) and str(UUID(data['id'])) == data['id']
+            and UUID(data['id']).version == 4)
+    names = data['names']
+    require(isinstance(names, list) and len(names) == 2)
+    for name in names:
+        require(isinstance(name, str) and name.isprintable() and 0 < len(name) <= 64
+                and name == name.strip())
+    return data
+
+
+def header(data):
+    require(data['format'] == 'optoberry' and type(data['version']) is int)
+    data = data.copy()
+    if data['version'] == 1:
+        require('names' not in data)
+        data.update(version=2, names=[data.pop('home'), data.pop('plant')])
+    require(data['version'] == 2 and data['kind'] in ('system', 'history'))
+    require(set(data) == {'format', 'version', 'kind', 'id', 'created', 'names', 'files'})
+    require(type(data['created']) is int and 0 < data['created'] < 2**40)
+    require(isinstance(data['files'], dict))
+    identity(dict(id=data['id'], names=data['names']))
+    return data
+
+
+def sample(row):
+    seq, utc, local, address, raw, value, unit, quality, frame = row
+    require(type(seq) is int and 0 < seq < 2**63 and type(utc) is int and 0 < utc < 2**40)
+    require(address in PLAN or address in HISTORY)
+    require(isinstance(local, str) and len(local) <= 48 and local.isprintable())
+    stamp = datetime.fromisoformat(local)
+    # The collector stores whole UTC seconds but retains local microseconds.
+    require(stamp.tzinfo is not None and int(stamp.timestamp()) == utc)
+    require(value is None or type(value) in (float, int) and math.isfinite(value))
+    for text in (quality, unit):
+        require(isinstance(text, str) and len(text) <= 48 and text.isprintable())
+    require(0 < len(raw) <= 84 and 0 < len(frame) <= 128)
+    return (seq, utc, local, address, bytes.fromhex(raw), value, unit, quality, bytes.fromhex(frame))
+
+
+def survey(data):
+    require(isinstance(data, dict) and len(data) <= 2048)
+    for key, pair in data.items():
+        require(re.fullmatch('[0-9A-F]{4}', key) and isinstance(pair, list) and len(pair) == 2
+                and type(pair[0]) is int and 0 < pair[0] < 2**40
+                and re.fullmatch('(?:[a-fA-F0-9]{2}){1,42}', pair[1]))
+
+
+def load(path):
+    require(not path.is_symlink() and path.is_file() and path.stat().st_size <= LIMIT)
+    return json.loads(path.read_bytes())
+
+
+def encode(obj):
+    return json.dumps(obj, allow_nan=False, separators=(',', ':')).encode() + b'\n'
+
+
+def validate_files(kind, files, stage):
+    from equipment import inventory
+    from diagnostics import display_reference, display_observations
+    require(set(files) <= (SETTINGS if kind == 'system' else {'surveys.json'}))
+    for name, value in files.items():
+        path = stage/name
+        if name in FLAGS:
+            require(value is True)
+            path.touch()
+            continue
+        path.write_bytes(encode(value))
+        if name == 'equipment.json':
+            inventory(path)
+        elif name == 'initial.json':
+            survey(value)
+        elif name == 'surveys.json':
+            require(isinstance(value, list) and len(value) <= 30)
+            for record in value:
+                survey(record)
+        elif name == 'display-reference.json':
+            require(display_reference(path) == value and isinstance(value, dict))
+        elif name == 'display-observations.json':
+            require(display_observations(path) == value and isinstance(value, dict))
+
+
+def publish(stage, target):
+    """No replacement, including broken links. Roll back this operation on failure."""
+    for path in stage.iterdir():
+        if os.path.lexists(target/path.name):
+            raise FileExistsError(path.name)
+    linked = []
+    try:
+        for path in sorted(stage.iterdir()):
+            out = target/path.name
+            os.link(path, out)
+            linked.append(out)
+    except BaseException:
+        for out in linked:
+            out.unlink()
+        raise
+
+
+def register(rename):
+    path = ETC/PROFILE
+    uid = identity(load(path))['id'] if rename else str(uuid4())
+    names = []
+    for label in ('Casa / Home', 'Impianto / Plant'):
+        while True:
+            name = input(label + ': ').strip()
+            if name.isprintable() and 0 < len(name) <= 64:
+                names.append(name)
+                break
+            print('1–64 caratteri / characters')
+    with tempfile.TemporaryDirectory(dir=ETC) as tmp:
+        new = Path(tmp)/PROFILE
+        new.write_bytes(encode(identity(dict(id=uid, names=names))))
+        if rename:
+            new.replace(path)
+        else:
+            os.link(new, path)
+
+
+def write_archive(stream, kind, stage):
+    system = kind == 'system'
+    profile = identity(load(ETC/PROFILE))
+    folder = ETC if system else STATE
+    files = {}
+    for name in SETTINGS if system else ['surveys.json']:
+        path = folder/name
+        require(not path.is_symlink())
+        if path.exists():
+            require(path.is_file())
+            files[name] = True if name in FLAGS else load(path)
+    validate_files(kind, files, stage)
+    meta = dict(format='optoberry', version=2, kind=kind, created=int(time.time()),
+                files=files, **profile)
+    if not system:
+        # Keep names out of telemetry archives.
+        meta['names'] = ['-', '-']
+    line = encode(meta)
+    require(len(line) <= LIMIT)
+    stream.write(line)
+    count = 0
+    if not system:
+        path = STATE/'data.sqlite'
+        require(path.is_file() and not path.is_symlink())
+        with closing(sqlite3.connect(path.as_uri()+'?mode=ro', uri=True)) as db:
+            db.execute('PRAGMA trusted_schema=OFF')
+            for record in db.execute('SELECT seq,utc,local_time,address,hex(raw),value,unit,quality,hex(frame) FROM samples ORDER BY seq'):
+                sample(record)
+                count += 1
+                require(count <= MAX_ROWS)
+                stream.write(encode(record))
+    stream.write(encode({'rows': count}))
+    return count
+
+
+def read_archive(stream, stage, expected):
+    from optoberry import database
+    line = stream.readline(LIMIT+1)
+    require(len(line) <= LIMIT)
+    meta = header(json.loads(line))
+    kind = meta['kind']
+    require(expected == kind)
+    validate_files(kind, meta['files'], stage)
+    if kind == 'system':
+        profile = identity(dict(id=meta['id'], names=meta['names']))
+        (stage/PROFILE).write_bytes(encode(profile))
+    db = database(stage/'data.sqlite') if kind == 'history' else None
+    count = previous = 0
+    try:
+        while True:
+            line = stream.readline(2049)
+            require(0 < len(line) <= 2048)
+            row = json.loads(line)
+            if isinstance(row, dict):
+                require(row == {'rows': count} and type(row['rows']) is int and not stream.read(1))
+                break
+            require(db is not None and isinstance(row, list) and count < MAX_ROWS)
+            record = sample(row)
+            require(record[0] > previous)
+            previous = record[0]
+            db.execute('INSERT INTO samples VALUES(?,?,?,?,?,?,?,?,?)', record)
+            count += 1
+        if db is not None:
+            db.commit()
+            require(db.execute('PRAGMA integrity_check').fetchall() == [('ok',)])
+    finally:
+        if db is not None:
+            db.close()
+    return meta, count
+
+
+def export(args):
+    out = args.archive.absolute()
+    require(args.key.is_file() and args.key.stat().st_size <= 256)
+    public = args.key.read_text('ascii').strip()
+    require(re.fullmatch('age1[a-z0-9]{58}', public))
+    require(not os.path.lexists(out) and out.suffix == '.age')
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp, tempfile.TemporaryDirectory(dir=ETC) as scratch:
+        encrypted = Path(tmp)/'archive'
+        with encrypted.open('xb') as dest, subprocess.Popen(
+                ['/usr/bin/age', '-r', public], stdin=subprocess.PIPE, stdout=dest) as proc:
+            with proc.stdin:
+                count = write_archive(proc.stdin, args.kind, Path(scratch))
+            require(proc.wait() == 0)
+            os.fsync(dest.fileno())
+        os.link(encrypted, out)
+    print('OK ·', args.kind, '·', count)
+
+
+def restore(args):
+    import pwd
+    system = args.kind == 'system'
+    apply = args.action == 'restore'
+    target = ETC if system else STATE
+    key = args.key
+    require(key.is_file() and not key.is_symlink() and not stat.S_IMODE(key.stat().st_mode) & 0o077)
+    require(args.archive.is_file() and not args.archive.is_symlink())
+    if apply:
+        import fcntl
+        lock = os.open(ETC/'config.toml', os.O_RDONLY)
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        require(read_only_defaults() and not STATE.is_symlink() and
+                (not STATE.exists() or not any(STATE.iterdir())))
+        if system:
+            require({p.name for p in ETC.iterdir()} == {'config.toml'})
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        stage = Path(tmp)
+        with args.archive.open('rb') as src, subprocess.Popen(
+                ['/usr/bin/age', '-d', '-i', str(key.absolute())], stdin=src,
+                stdout=subprocess.PIPE) as proc:
+            with proc.stdout:
+                meta, count = read_archive(proc.stdout, stage, args.kind)
+            require(proc.wait() == 0)
+        if not system or os.path.lexists(ETC/PROFILE):
+            require(identity(load(ETC/PROFILE))['id'] == meta['id'])
+        print(args.kind, datetime.fromtimestamp(meta['created']).isoformat(), '·', count)
+        if not apply:
+            print('OK')
+            return
+        if system:
+            print(*meta['names'], sep=' / ')
+        require(input('Conferma / Confirm: RESTORE > ') == 'RESTORE')
+        owner = pwd.getpwnam('optoberry')
+        for path in stage.iterdir():
+            if path.name != PROFILE:
+                os.chown(path, 0 if system else owner.pw_uid, owner.pw_gid)
+                path.chmod(0o640 if system else 0o600)
+        if not system and not target.exists():
+            os.chown(stage, owner.pw_uid, owner.pw_gid)
+            stage.rename(target)
+        else:
+            publish(stage, target)
+        print('OK')
+
+
+def read_only_defaults():
+    import tomllib
+    return tomllib.loads((ETC/'config.toml').read_text()) == dict(writes_enabled=False, allow=[])
+
+
+def main(argv):
+    import fcntl
+    parser = argparse.ArgumentParser(prog='optoberry.py backup')
+    subs = parser.add_subparsers(dest='action', required=True)
+    for action in ('init', 'rename'):
+        subs.add_parser(action)
+    for action in ('export', 'verify', 'restore'):
+        operation = subs.add_parser(action)
+        operation.add_argument('kind', choices=['system', 'history'])
+        operation.add_argument('archive', type=Path)
+        operation.add_argument('key', type=Path, help='public recipient for export, private identity otherwise')
+    if not argv:
+        print('Backup · 1 Esporta / Export   2 Verifica / Verify   3 Ripristina / Restore   4 Rinomina / Rename')
+        choice = input('> ')
+        if choice not in ('1', '2', '3', '4'):
+            return
+        argv = [['export'], ['verify'], ['restore'], ['rename']][int(choice)-1]
+        if choice != '4':
+            argv.append(input('system / history > '))
+    if len(argv) == 2 and argv[0] in ('export', 'verify', 'restore') and argv[1] in ('system', 'history'):
+        argv += [input('Archivio / Archive > '),
+                 input('Chiave pubblica / Public key > ' if argv[0] == 'export' else 'Chiave privata / Private key > ')]
+    args = parser.parse_args(argv)
+    os.umask(0o077)
+    try:
+        require(os.geteuid() == 0)
+        lock = os.open(ETC, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if args.action in ('init', 'rename'):
+                register(args.action == 'rename')
+            elif args.action == 'export':
+                export(args)
+            else:
+                restore(args)
+        finally:
+            os.close(lock)
+    except (OSError, sqlite3.Error, ValueError, TypeError, KeyError, AttributeError,
+            RecursionError, OverflowError, EOFError):
+        raise SystemExit('Backup interrotto / Backup stopped. Check input, permissions, identity and destination.')

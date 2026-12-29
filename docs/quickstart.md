@@ -4,6 +4,8 @@
 
 [English](quickstart.en.md) · [Inizio](../README.md)
 
+**Devi ripristinare un’installazione?** Segui la [procedura di recupero](backup.md) prima di eseguire l’installatore. L’avvio ordinario chiede i nomi di casa e impianto e genera una nuova identità privata.
+
 ## 1. Verifica l’hardware
 
 Usa Debian 12 o Linux compatibile con systemd, Python 3.11+, un solo adattatore USB CH340 (1a86:7523) e WO1C 204D. Controlla che l’adattatore corrisponda al percorso sotto. Il profilo esteso richiede la revisione 204d041a0000044e. Altri cavi o regolazioni richiedono prove separate. Ferma eventuali lettori concorrenti. Mantieni le scritture disabilitate. Per un sistema già installato consulta la [guida operativa](operations.md).

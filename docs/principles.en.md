@@ -120,3 +120,7 @@ Source · project owner guidance on 28 December 2026. Complements OB-001, OB-008
 ## OB-016 · 2026-12-28 · HTTPS
 
 Household HTTPS panel access. Replace Basic prompts with revocable server sessions for autofill and effective sign-out. Recovery uses a short-lived single-use administrator console code without email or personal questions. Reset affects everyone and revokes all sessions. Test expiry, replay, open streams and back navigation. Read-only, demo unchanged.
+
+## OB-017 · 29 December 2026 · Local recovery candidate
+
+After disk loss, reinstall from GitHub. At the owner's request the admin console separates age-encrypted settings and history bound to a private UUID independent of editable names. The panel guides without acquiring privileges. Avoid disk images and web uploads to exclude secrets, commands and implicit restores. No HA transfer, replication, location or automatic startup during recovery. Test clean installation, rename, separation, migration, tampering, foreign identities, explicit non-overwriting restore and IT/EN guidance. Existing retention remains. No release.

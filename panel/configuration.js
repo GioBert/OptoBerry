@@ -15,6 +15,21 @@ document.documentElement.lang=en?'en':'it';
  }
 
 document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+function backupGuide(){
+ const action=$('backupAction').value, kind=$('backupKind').value;
+ const hints={
+  export:'Indica un nuovo file .age e la chiave pubblica. Conserva la chiave privata separatamente.|Choose a new .age file and the public key. Keep the private key separately.',
+  verify:'Indica l’archivio e la chiave privata. La verifica lascia invariata l’installazione.|Specify the archive and the private key. Verification leaves the installation unchanged.',
+  restore:'Usa un’installazione vuota preparata con --recover. Ripristina sistema e poi storico con la chiave privata. Conferma con RESTORE prima di avviare il lettore.|Use an empty installation prepared with --recover. Restore system first, then history with the private key. Confirm with RESTORE before starting the reader.'
+ };
+ $('backupScope').textContent=t(kind==='system'?
+  'Nomi, identità e impostazioni locali. Credenziali e autorizzazioni di scrittura sono escluse.|Names, identity and local settings. Credentials and write permissions are excluded.':
+  'Campioni disponibili e fino a 30 rilevazioni della configurazione. Home Assistant è escluso.|Available samples and up to 30 settings snapshots. Home Assistant is excluded.');
+ $('backupCommand').textContent='sudo python3 -B /opt/optoberry/current/optoberry.py backup '+action+' '+kind;
+ $('backupHint').textContent=t(hints[action]);
+}
+$('backupAction').onchange=$('backupKind').onchange=backupGuide;
+backupGuide();
 $('lang').textContent=en?'IT':'EN';
 $('lang').onclick=()=>{localStorage.lang=en?'it':'en';location.reload()};
 $('swap').ariaLabel=t('Scambia acquisizioni|Swap snapshots');

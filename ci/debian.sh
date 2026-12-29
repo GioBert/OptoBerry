@@ -8,7 +8,8 @@ mkdir -p /tmp/test-bin
 printf '%s\n' '#!/bin/sh' 'echo "systemctl (simulated) $*"' > /tmp/test-bin/systemctl
 chmod +x /tmp/test-bin/systemctl
 export PATH="/tmp/test-bin:$PATH"
-bash scripts/install.sh
+printf "Home\nPlant\n" | bash scripts/install.sh
+python3 -B -c 'import json, pathlib; p=pathlib.Path("/etc/optoberry/installation.json"); assert json.loads(p.read_bytes())["names"] == ["Home","Plant"] and p.stat().st_mode & 0o077 == 0'
 sh scripts/install-panel.sh
 test -f /opt/optoberry/panel/panel/schedule.js
 test "$(readlink /opt/optoberry/current)" = 0.5.2

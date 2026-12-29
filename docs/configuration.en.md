@@ -14,7 +14,7 @@ The [base catalog](../src/catalog.json) includes twelve bilingual entries coveri
 * **CSV** includes all comparison rows with semicolon delimiters. Import codes as text. Filters affect the view and printout only.
 * **Print** uses the browser, including its PDF option.
 
-A sequential logical snapshot excludes firmware, full memory and registers outside the profile. The base profile also excludes weekly schedules. There is no import or restore operation. Store files privately. Anyone who can read the panel can export them.
+A sequential logical snapshot excludes firmware, full memory and registers outside the profile. The base profile also excludes weekly schedules. These files cannot be imported into the controller. Use [encrypted archives](backup.en.md) to recover OptoBerry. Store files privately. Anyone who can read the panel can export them.
 
 ## Experimental weekly schedules
 

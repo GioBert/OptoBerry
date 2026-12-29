@@ -6,6 +6,12 @@ Italiano · [English](README.en.md) · **0.5.2-rc.1** · [Display Vitotronic](#e
 
 Il pannello funziona in rete locale anche senza Home Assistant o MQTT. Al primo avvio legge i dati senza modificare le impostazioni.
 
+> [!NOTE]
+> **Codice sviluppato con il supporto dell’AI**
+> Il progetto include codice sviluppato con strumenti di intelligenza artificiale. Il recupero locale è stato provato su Debian con dati sintetici, senza apparati fisici.
+
+[Backup cifrati e recupero](docs/backup.md)
+
 **Impianto di riferimento** · Vitocal 200-S con regolazione Vitotronic WO1C 204D.
 
 Per chi sviluppa altre integrazioni, il [dizionario dei registri](wo1c/KNOWLEDGE.md) raccoglie indirizzi, formule e tabelle per interpretare i dati e gli orari.

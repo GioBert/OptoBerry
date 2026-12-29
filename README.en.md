@@ -6,6 +6,12 @@
 
 The panel works on your local network without Home Assistant or MQTT. By default, it reads data without changing your settings.
 
+> [!NOTE]
+> **AI-assisted development**
+> This project includes code developed with AI assistance. The local recovery candidate has been tested with synthetic data on Debian, without physical hardware.
+
+[Encrypted backups and recovery](docs/backup.en.md)
+
 **Reference system** · Vitocal 200-S with a Vitotronic WO1C 204D controller.
 
 Building an integration? The [register dictionary](wo1c/KNOWLEDGE.md#english) includes addresses, formulas and tables for interpreting readings and schedules.

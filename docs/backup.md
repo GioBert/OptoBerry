@@ -1,0 +1,41 @@
+# Recuperare OptoBerry su una memoria nuova
+
+[English](backup.en.md) · [Installazione](quickstart.md)
+
+L’installazione standard chiede il nome della casa e quello dell’impianto prima di avviare il lettore. Scegli nomi brevi senza indirizzi o dati personali. Ogni installazione ha un UUID v4 privato distinto anche a parità di nomi. Per cambiare entrambi i nomi usa **Rinomina** nella console e rinnova la copia di sistema. L’UUID resta invariato. Un’istanza per installazione, senza registro centrale o geolocalizzazione.
+
+## Prepara le copie
+
+In **Configurazione → Backup** scegli operazione e archivio. Esegui il comando mostrato nella console amministrativa del Pi. Puoi anche aprire il menu con il comando seguente.
+
+```sh
+sudo python3 -B /opt/optoberry/current/optoberry.py backup
+```
+
+1. Prepara una coppia di chiavi [age](https://github.com/FiloSottile/age) dedicata per installazione su un computer fidato. Con age installato, in una cartella privata su supporto separato usa `age-keygen -o recovery.agekey` e `age-keygen -y recovery.agekey > recipient.txt`. Tieni due copie protette della chiave privata, separate dagli archivi. Senza chiave privata non puoi decifrare le copie. Sul Pi serve solo il file pubblico recipient.txt per esportare. Proteggilo dalla sostituzione.
+2. **Esporta** prima system, poi history. Indica per ciascuno un nuovo percorso assoluto con estensione .age e il percorso del file pubblico. Usa un supporto privato locale con permessi Unix e hard link, spazio sufficiente e nomi generici datati. Non tenere l’unica copia sulla memoria da proteggere. Registra separatamente la revisione del codice, la provenienza e l’impronta SHA-256 dei file cifrati.
+3. **Verifica** entrambe le copie sull’istanza corrispondente o su un banco di recupero fidato. Indica archivio e percorso della chiave privata locale, file regolare con modalità 600. Verifica decifratura, formato, identità se presente e coerenza SQLite in area temporanea riservata. Per history occorre già l’identità di sistema. Verifica la provenienza con il registro separato, chiunque abbia la chiave pubblica può creare un altro archivio. Rimuovi il supporto della chiave dal Pi dopo l’uso. Ripeti periodicamente la prova di recupero.
+
+## Ripristino esplicito
+
+Su Debian pulito usa i sorgenti della revisione compatibile contenente questa procedura. Lascia scollegato Optolink. Non eseguire prima l’installazione ordinaria.
+
+```sh
+sudo bash scripts/install.sh --recover
+sudo python3 -B /opt/optoberry/current/optoberry.py backup restore system
+sudo python3 -B /opt/optoberry/current/optoberry.py backup restore history
+```
+
+L’installatore prepara i file senza avviare il lettore. Inserisci i percorsi come per la verifica. Controlla data, tipo e, per il sistema, i nomi prima di digitare RESTORE. Una destinazione nuova acquisisce l’identità dall’archivio di sistema. Puoi omettere lo storico. Se lo importi, fallo prima di avviare il lettore, con la stessa identità e la directory dati vuota. Nessuna fusione, sovrascrittura, autorizzazione di scrittura o invio di comandi. Se manca spazio, la chiave è errata o la procedura si interrompe, conserva gli originali e riparti su una nuova memoria pulita. Un’interruzione di alimentazione durante la pubblicazione di più file può lasciare un insieme incompleto.
+
+Controlla i profili, le autorizzazioni e il dispositivo prima di collegarlo. Solo dopo la verifica dell’amministratore, avvia separatamente il lettore con `sudo systemctl enable --now optoberry.service` e segui la [guida dal punto 2](quickstart.md). Riconfigura esplicitamente le opzioni del pannello, tra cui --equipment-file per rendere visibili le schede ai lettori autorizzati. Non attivare contemporaneamente due lettori sullo stesso dispositivo.
+
+## Perimetro e conservazione
+
+- **system** contiene installation.json (solo amministratore), eventuali equipment.json, initial.json, display-reference.json, display-observations.json e la presenza di wo1c.enabled, survey.enabled e display-preferences.enabled in /etc/optoberry. La configurazione di scrittura viene sempre ricreata dai valori standard disabilitati. Software e unità si reinstallano dai sorgenti.
+- **history** contiene la tabella samples di data.sqlite in ordine di sequenza e, se presente, surveys.json in /var/lib/optoberry. La lettura SQLite vede i dati confermati. Le acquisizioni di configurazione sono lette separatamente. La pulizia ordinaria conserva sette giorni di campioni e fino a 30 acquisizioni. Alla ripresa, i campioni più vecchi possono scadere. Conserva gli originali cifrati per gli intervalli precedenti e limita la durata delle copie allo scopo.
+- **Esclusi** comandi e loro esiti, cache, tentativi e campagne diagnostiche temporanee, cataloghi personalizzati, sistema operativo, rete, override, foto, utenti, chiavi, sessioni, MQTT e dati di Home Assistant. Riconfigura a parte gli accessi e le integrazioni. I JSON e CSV del pannello restano estratti di consultazione. Nessuna replica automatica.
+
+## Formato
+
+age con destinatario X25519, JSON Lines UTF-8. Intestazione optoberry v2 con tipo, UUID, data Unix, nomi (segnaposto nello storico) e file consentiti. Per ogni campione seguono sequenza, UTC, ora locale ISO con fuso, indirizzo, byte esadecimali, valore, unità, qualità e trama esadecimale. Chiusura con conteggio rows. Massimo 4 MiB per intestazione, 5 milioni di campioni, 2 KiB per riga dati. La v1 di prova usa home e plant, convertiti in names in memoria. Versioni sconosciute respinte. La compatibilità riguarda questi schemi, senza importare immagini di disco o database arbitrari.

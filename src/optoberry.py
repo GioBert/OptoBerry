@@ -206,7 +206,14 @@ def serve():
 
 
 def main(args):
-    if args==['serve']:
+    if args[:1] == ['backup']:
+        from backup import main as backup
+        backup(args[1:])
+    elif args==['serve']:
+        import fcntl
+        # A restore must never race a running reader.
+        lock = os.open('/etc/optoberry/config.toml', os.O_RDONLY)
+        fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
         serve()
     elif args==['status']:
         rows = json.loads((SOCKET.parent/'latest.json').read_text())

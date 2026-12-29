@@ -114,3 +114,13 @@ code{font:600 13px monospace;color:var(--accent);margin-right:12px}
  .vt-bars{grid-area:2/1/3/3}
  #vt .vt-axis{margin:14px 0 4px}
 }
+
+#backup {margin-block: 1rem}
+.recovery {padding: 0 1.15rem 1rem; line-height: 1.5; max-width: 48rem}
+.recovery code {display: block; padding: .8rem; background: #7088901c; border-radius: .6rem; overflow-wrap: anywhere}
+.recovery .steps {display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem}
+.recovery label {display: grid; flex: 1 1 8rem; gap: .3rem; font-weight: 600}
+.recovery select {width: 100%}
+.recovery p {margin: .85rem 0}
+.recovery code {user-select: all}
+.recovery :focus-visible {outline: 2px solid var(--accent); outline-offset: 3px}

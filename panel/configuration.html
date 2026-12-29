@@ -18,6 +18,22 @@
 <h1 data-t="Configurazione|Configuration"></h1></div>
 <strong id="lock" data-t="Solo lettura|Read only"></strong></div>
 <p id="status" role="status">…</p>
+<details class="card fold" id="backup">
+<summary>Backup</summary>
+<div class="recovery">
+<div class="steps">
+<label><span data-t="Operazione|Action"></span>
+<select id="backupAction"><option value="export" data-t="Esporta|Export"></option><option value="verify" data-t="Verifica|Verify"></option><option value="restore" data-t="Ripristina|Restore"></option></select></label>
+<label><span data-t="Archivio|Archive"></span>
+<select id="backupKind"><option value="system" data-t="Sistema|System"></option><option value="history" data-t="Storico|History"></option></select></label>
+</div>
+<div aria-live="polite">
+<p id="backupScope"></p>
+<p data-t="Esegui questo comando nella console amministrativa del Raspberry Pi. I file e le chiavi restano fuori dal browser.|Run this command in the Raspberry Pi admin console. Files and keys stay outside the browser."></p>
+<code id="backupCommand" tabindex="0"></code>
+<p id="backupHint"></p>
+</div>
+</div></details>
 <div id="workspace" hidden>
 <div class="vt-switch">
 <button id="vtOpen" data-t="Regolazione Vitotronic|Vitotronic controls"></button>

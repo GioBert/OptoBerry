@@ -129,3 +129,7 @@ Fonte · indirizzo del responsabile del progetto del 28 dicembre 2026. Integra O
 ## OB-016 · 2026-12-28 · HTTPS
 
 Accesso al pannello HTTPS per le famiglie. Per consentire compilazione automatica e uscita effettiva usiamo sessioni revocabili lato server al posto del dialogo Basic. Recupero con codice temporaneo monouso da console amministrativa, senza posta o domande personali. La reimpostazione riguarda tutti e revoca tutte le sessioni. Verificare anche scadenza, riuso, flussi aperti e ritorno indietro. Solo lettura, demo invariata.
+
+## OB-017 · 29 dicembre 2026 · Recupero locale, candidato
+
+Su richiesta del proprietario, dopo una perdita del disco si reinstalla il software da GitHub. La console amministrativa separa il profilo e lo storico cifrati con age, legati a un UUID privato indipendente dai nomi modificabili. Il pannello guida senza acquisire privilegi. Evitiamo immagini del disco e import web per escludere segreti, comandi e ripristini impliciti. Nessun dato ad HA, replica, localizzazione o avvio automatico in recupero. Verificare su installazione pulita nomi, separazione, migrazione, manomissione, identità estranea, ripristino esplicito senza sovrascrittura e guida IT/EN. Conservazione ordinaria invariata. Nessun rilascio.

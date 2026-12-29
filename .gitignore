@@ -33,3 +33,6 @@ display-reference.json
 display-observations.json
 frost24.report.json
 profiles/
+installation.json
+*.age
+*.agekey

@@ -14,7 +14,7 @@ Il [catalogo di base](../src/catalog.json) raccoglie dodici voci bilingui. Compr
 * **CSV** include tutte le righe del confronto, separate da punto e virgola. Importa i codici come testo. Filtri e ricerca limitano solo la vista e la stampa.
 * **Stampa** usa il browser, anche per salvare in PDF.
 
-Il backup è logico e sequenziale. Il profilo di base esclude i programmi settimanali. Firmware, memoria completa e registri fuori catalogo restano esclusi da ogni profilo. Non esiste un comando di importazione o ripristino. Conserva le copie in un archivio privato. Chi può leggere il pannello può scaricarle.
+Il backup è logico e sequenziale. Il profilo di base esclude i programmi settimanali. Firmware, memoria completa e registri fuori catalogo restano esclusi da ogni profilo. Questi file non si importano nella centralina. Per recuperare OptoBerry usa gli [archivi cifrati](backup.md). Conserva le copie in un archivio privato. Chi può leggere il pannello può scaricarle.
 
 ## Fasce orarie sperimentali
 
