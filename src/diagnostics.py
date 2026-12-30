@@ -190,14 +190,11 @@ class Panel:
         return response
 
     async def configuration(self, request):
-        from survey import CORE, catalog
+        from survey import CORE, catalog, extend
         items = json.loads(CORE.read_bytes()) if self.demo else catalog()
         now = int(time.time())
         if self.demo:
-            for service, base in [('hc', 0x9200), ('dhw', 0x92E0)]:
-                for day in range(7):
-                    items.setdefault(f'{base+day*8:04X}', dict(
-                        size=24, day=day, program=service, source='Demo', name=service))
+            extend(items)
             recent = {k: [now-120, '00'*v['size']] for k,v in items.items() if 'size' in v}
             recent['2000'][1] = 'd200'
             recent['200E'][1] = 'cc01'
@@ -206,10 +203,17 @@ class Panel:
             recent['2007'][1] = '0900'
             recent['2001'][1] = 'b400'
             recent['6000'][1] = 'f401'
+            for key, raw in {'7000':'06','B000':'02','B001':'02','B005':'02','7200':'01','7D00':'02','7902':'01',
+                             '3000':'c800','3001':'aa00','4000':'be00','4001':'a000'}.items():
+                recent[key][1] = raw
             for k, item in items.items():
                 if item.get('program'):
-                    recent[k][1] = (('38a002a0c001003501' if item['day'] < 5 else '40a802a8c001004001') + '00'*15 if item['program'] == 'hc'
-                                    else '00c00138a002' + '00'*18)
+                    weekday = item['day'] < 5
+                    slots = {'hc':'38a002a0c001003501' if weekday else '40a802a8c001004001',
+                             'hc2':'40a002' if weekday else '48a802', 'hc3':'00c002',
+                             'dhw':'00c00138a002', 'buffer':'30a001', 'electric':'385001',
+                             'vent':'308002', 'cool':'609002'}
+                    recent[k][1] = slots[item['program']].ljust(48, '0')
             if '6006' in recent:
                 recent['6006'][1] = '2602'
             older = dict(recent, **{'2000': [now-86400, 'b400']})

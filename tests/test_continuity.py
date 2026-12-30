@@ -36,6 +36,13 @@ class Continuity(TestCase):
 
 
     def test_survey_does_not_starve_targets(self):
+        self.run_scan(False)
+
+    def test_schedule_collection_with_live_targets(self):
+        self.run_scan(True)
+
+    def run_scan(self, extended):
+        import survey
         import sys
         import tempfile
         import time
@@ -47,7 +54,7 @@ class Continuity(TestCase):
         class Clock:
             now = 0
             def is_set(self):
-                return self.now >= 290
+                return self.now >= (2400 if extended else 290)
             def wait(self, seconds):
                 self.now += max(.001, seconds)
 
@@ -62,9 +69,14 @@ class Continuity(TestCase):
                 pass
             def read(self, key):
                 clock.now += .20
+                if extended and ob.PLAN[key][2]=='C':
+                    return bytes.fromhex('c800').ljust(ob.PLAN[key][1], bytes(1))
                 return bytes(ob.PLAN[key][1])
             def _exchange(self, op, key, size, payload):
                 clock.now += .20
+                if extended and (key in survey.FIELDS or key in scan.extra):
+                    assert op==1 and not payload
+                    return bytes(size)
                 if key in ('7001', 'B200', 'B280'):
                     preferences.add(key)
                     return {'7001': b'\x04', 'B200': bytes(6),
@@ -81,6 +93,13 @@ class Continuity(TestCase):
                 clock.now += .20
 
         scan = Scan()
+        if extended:
+            tmp = tempfile.TemporaryDirectory()
+            self.addCleanup(tmp.cleanup)
+            directory = Path(tmp.name)
+            (directory/'runtime').mkdir()
+            with patch.object(survey, 'SITE', directory/'absent'), patch.object(survey, 'EXTENDED', Path(__file__)):
+                scan = survey.Survey(directory, directory/'runtime')
         server = MagicMock()
         server.accept.side_effect = BlockingIOError
         ports = MagicMock()
@@ -100,7 +119,12 @@ class Continuity(TestCase):
             patch.object(time,'monotonic',side_effect=lambda:clock.now)
         ):
             ob.session(db,dict(writes_enabled=False,allow=[]),server)
-        self.assertGreater(scan.calls,100)
+        if extended:
+            self.assertEqual(len(scan.archive),1)
+            self.assertIn('9428',scan.archive[0])
+            self.assertEqual(db.execute('SELECT count(*) FROM commands').fetchone()[0],0)
+        else:
+            self.assertGreater(scan.calls,100)
         self.assertGreaterEqual(len(confirmations),4)
         self.assertEqual(preferences, {"7001", "B200", "B280"})
         self.assertLess(max(y-x for x,y in zip(confirmations, confirmations[1:])),120)

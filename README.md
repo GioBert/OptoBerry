@@ -96,6 +96,10 @@ Dal pannello, seleziona il logo OptoBerry per aprire il progetto su GitHub in un
 | [Configurazione](docs/configuration.md) | Consulta le [temperature impostate e le fasce orarie](images/schedule.png). |
 | [Sistema](docs/diagnostics.md#consultazione) | Cerca un parametro per nome o indirizzo e apri i dettagli tecnici. |
 
+## Programmi orari
+
+In **Configurazione → Preferenze di visualizzazione** puoi cambiare la vista predefinita da **Settimana** a **Sintesi**. Sintesi raggruppa giorni consecutivi con le stesse fasce. Il browser conserva la scelta per questo indirizzo. I pulsanti sui calendari cambiano solo la vista del programma fino al ricaricamento. Tocca una barra o sposta il cursore per consultare un orario. Le fasce originali restano consultabili. Una lettura assente è distinta da un giorno senza fasce. Il calendario non conferma il funzionamento effettivo.
+
 ## Esplora il display Vitotronic
 
 **Ritrova sul computer o sullo smartphone i menu della tua pompa di calore.**
@@ -157,3 +161,9 @@ Nel [dizionario dei registri](wo1c/KNOWLEDGE.md) trovi indirizzi, formule e tabe
 OptoBerry è un progetto indipendente. I marchi appartengono ai rispettivi titolari. [Licenza MIT](LICENSE)
 
 © 2026 GioBert · [GitHub](https://github.com/GioBert) · Built with AI
+
+### Copertura dei programmi WO1C
+
+In **Configurazione → Impianto → Programmi impianto** scegli il circuito 2 o 3, l’accumulo caldo o freddo, la ventilazione e l’integrazione elettrica. Riscaldamento e Acqua calda conservano le proprie viste. Il lettore in sola lettura richiede il rilievo giornaliero abilitato e il profilo esteso WO1C (oppure il catalogo locale verificato) sulla revisione 204d041a0000044e. Il ricircolo ha un ciclo separato. Le acquisizioni precedenti possono non contenere tutti i servizi. Per il rumore ridotto sono disponibili solo eventuali riscontri datati del display.
+
+I consensi si riferiscono alla lettura selezionata. Un programma memorizzato può appartenere a un circuito escluso. Le deroghe temporanee e il funzionamento fisico richiedono riscontri separati. Riferimenti tecnici Viessmann 6150133, pp. 204, 229, 234, 246, 256, 260, 289 e 5817955 IT, pp. 26, 30–45.

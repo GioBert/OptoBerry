@@ -1,13 +1,14 @@
 'use strict';
 document.getElementById('year5').textContent=new Date().getFullYear();
 const $=id=>document.getElementById(id);
-const en=localStorage.lang==='en';
+const en=(()=>{try{return localStorage.lang==='en'}catch{return false}})();
 const t=s=>s.split('|')[+en]??s;
 const locale=en?'en-GB':'it-IT';
 function node(parent,tag,text,cls=''){
  const e=document.createElement(tag);e.className=cls;e.textContent=text;parent.append(e);return e;
 }
 document.documentElement.lang=en?'en':'it';
+scheduleView.setup();
  const brandLink=document.querySelector('a.brand');
  if(brandLink){
   brandLink.title=en?'OptoBerry on GitHub (new tab)':'OptoBerry su GitHub (nuova scheda)';
@@ -114,37 +115,134 @@ function overview(d,right,rows){
  const current=week?.week?.length===7&&week.week_at<=d.now&&d.now-week.week_at<=90000;
  $('date5').textContent=loop?t('Orari consentiti · Lettura separata · |Allowed times · Independent reading · ')+(current?date(week.week_at):'—'):t('Dalla lettura selezionata|From the selected snapshot');
  const days=$('days5');days.replaceChildren();
- const names=t('Lunedì Martedì Mercoledì Giovedì Venerdì Sabato Domenica|Monday Tuesday Wednesday Thursday Friday Saturday Sunday').split(' ');
- names.forEach((name,i)=>{
-  const key=Object.keys(d.catalog).find(k=>d.catalog[k].program===service&&d.catalog[k].day===i);
-  const raw=loop?(current?week.week[i]:null):right[key]?.[1];
-  const ranges=[],row=node(days,'div','','day5');
-  node(row,'strong',name);const track=node(row,'div','','track5');
-  let uncertain=false;
-  if(raw&&/^[0-9a-f]{48}$/i.test(raw))for(const block of (loop?circulationSlots(raw):raw.match(/.{6}/g))){
-   if(block==='000000')continue;
-   const parts=decodePeriods(block+'00'.repeat(21));
-   if(!parts?.length){uncertain=true;continue}
-   const interval=parts[0].split(' ')[0],phase=parseInt(block.slice(4),16);ranges.push([interval,phase]);
-   const [a,b]=interval.split('–').map(v=>{const [h,m]=v.split(':').map(Number);return h*60+m});
-   const bar=node(track,'span','');bar.dataset.phase=phase;bar.style.left=a/14.4+'%';bar.style.width=(b-a)/14.4+'%';
-  }
-  const times=node(row,'small','');
-  ranges.sort(([a],[b])=>a.localeCompare(b));
-  const phases=[...new Set(ranges.map(x=>x[1]))].sort();
-  for(const phase of phases){
-   const label=phases.length>1?t('Fascia |Slot ')+String.fromCharCode(65+phases.indexOf(phase))+' · ':'';
-   const group=node(times,'span',label+ranges.filter(r=>r[1]===phase).map(r=>r[0]).join(' · '));
-   group.dataset.phase=phase;
-  }
-  if(!ranges.length)times.textContent=raw?t('Da verificare|Check times'):'—';
-  if(uncertain)times.append(' *');
- });
- if(days.textContent.includes('*'))node(days,'p',t('* Altre fasce da verificare.|* Additional slots need confirmation.'));
+ const read=k=>{
+  const r=rows.find(o=>o.k===k);
+  return Number.isFinite(r?.b)?fmt(r.m,r.b):'—';
+ };
+ calendar(days,d,right,service,current,read);
 }
+
+// Evidence from a single snapshot, never a statement about pump activity.
+function programStatus(service,right){
+ const byte=k=>{
+  const hex=right[k]?.[1];
+  // Older catalogs read a two-byte block for these single-byte fields.
+  const width=['7000','7200','7100','7D00'].includes(k)?[2,4]:[2];
+  return typeof hex==='string'&&width.includes(hex.length)&&/^[a-f0-9]+$/i.test(hex)?parseInt(hex.slice(0,2),16):null;
+ };
+ const layout=byte('7000'),kit=byte('7044'),buffer=byte('7200'),cool=byte('7100');
+ const unknown='Abilitazione da verificare|Enablement unconfirmed';
+ const circuits={hc:[1,2,5,6,9,10],hc2:[3,4,5,6,7,8,9,10],hc3:[7,8,9,10],dhw:[0,2,4,6,8,10]};
+ if(circuits[service]){
+  if(layout===null||layout>11)return unknown;
+  if(layout===11)return 'Unità in cascata · verificare la regolazione principale|Cascade unit · check lead controller';
+  if(!circuits[service].includes(layout))return 'Escluso dallo schema|Excluded by system layout';
+  if(service==='hc3'&&kit!==0)return 'Terzo circuito previsto · verificare il kit miscelatore|Third circuit listed · check mixer kit';
+  if(service==='dhw')return 'Bollitore previsto · verificare il programma di esercizio|Cylinder configured · check operating program';
+  // Whole bytes only. Do not mask unconfirmed party or economy bits.
+  const program=byte({hc:'B000',hc2:'B001',hc3:'B002'}[service]);
+  const modes={
+   0:'Circuito in standby|Circuit on standby',
+   1:'Solo acqua calda · riscaldamento escluso|Hot water only · space heating excluded',
+   2:'Circuito abilitato dal programma · eventuali deroghe da verificare|Circuit enabled by program · check overrides',
+   4:'Temperatura ridotta continua · orari esclusi|Continuous reduced temperature · schedule bypassed',
+   5:'Temperatura normale continua · orari esclusi|Continuous normal temperature · schedule bypassed',
+   7:'Solo raffrescamento · riscaldamento escluso|Cooling only · space heating excluded'
+  };
+  return modes[program]||'Previsto dallo schema · programma di esercizio da verificare|Included in layout · check operating program';
+ }
+ if(service==='loop')return 'Solo orari consentiti · abilitazione da verificare|Allowed times only · permission unconfirmed';
+ if(service==='electric'){
+  const heat=byte('7902'),water=byte('6015');
+  const flag=(v,it)=>v===0?(it?'negato':'off'):v===1?(it?'concesso':'on'):'?';
+  return 'Riscaldamento · consenso '+flag(heat,true)+' · Acqua calda · consenso '+flag(water,true)+
+   '|Heating permission '+flag(heat,false)+' · hot water '+flag(water,false);
+ }
+ if(service==='vent'){
+  const v=byte('7D00');
+  if(v===0)return 'Ventilazione disabilitata|Ventilation disabled';
+  if(![1,2,3].includes(v))return unknown;
+  const program=byte('B005');
+  if(program===0)return 'Ventilazione configurata · programma spento|Ventilation configured · program off';
+  if(program===2)return 'Ventilazione abilitata · programma automatico|Ventilation enabled · automatic program';
+  return 'Ventilazione abilitata · programma da verificare|Ventilation enabled · check operating program';
+ }
+ if(service==='cool'&&cool===0)return 'Raffrescamento disabilitato|Cooling disabled';
+ if(service==='buffer'||service==='cool'){
+  if(kit!==0)return 'Verificare il kit miscelatore e la gestione dell’accumulo|Check mixer kit and buffer control';
+  if(buffer===0)return 'Accumulo non configurato|Buffer not configured';
+  if(service==='buffer')return buffer===1?'Accumulo o separatore configurato|Buffer or low loss header configured':
+   buffer===2?'Accumulo reversibile · modalità da verificare|Reversible buffer · check mode':unknown;
+  if(buffer===1)return 'Accumulo configurato per il solo riscaldamento|Heating-only buffer configured';
+  if(buffer===2&&[1,2,3].includes(cool))return 'Raffrescamento configurato · modalità da verificare|Cooling configured · check mode';
+ }
+ return unknown;
+}
+const additionalPrograms={
+ hc2:'Riscaldamento · CR2|Heating · HC2',hc3:'Riscaldamento · CR3|Heating · HC3',
+ buffer:'Accumulo riscaldamento|Heating buffer',electric:'Integrazione elettrica|Electric backup',
+ vent:'Ventilazione|Ventilation',cool:'Accumulo raffrescamento|Cooling buffer'
+};
+let systemProgram='buffer';
+function systemSchedules(card,d,right,read){
+ const select=node(card,'select','');
+ select.ariaLabel=t('Programma da consultare|Choose a schedule');
+ const panel=node(card,'div','');
+ const choices={...additionalPrograms,quiet:'Riduzione del rumore|Quiet hours'};
+ for(const [key,name] of Object.entries(choices))select.add(new Option(t(name),key));
+ select.value=systemProgram;
+ function show(){
+  systemProgram=select.value;
+  panel.replaceChildren();
+  const key=systemProgram;
+  const found=Object.entries(d.catalog).some(([k,m])=>m.program===key&&right[k]);
+  if(found){
+   node(panel,'p',t('Acquisizione selezionata · |Selected snapshot · ')+$('right').selectedOptions[0].text);
+   calendar(panel,d,right,key,false,read);
+  }else{
+   const observation=d.display?.[key];
+   node(panel,'p',t(key==='quiet'?'Calendario non identificato su Optolink. Il permesso di modifica non conferma l’attivazione.|No verified Optolink schedule. Editing permission does not establish enablement.':
+    'Calendario assente nella lettura selezionata.|No schedule in this snapshot.'));
+   if(key!=='quiet')node(panel,'p',t(programStatus(key,right)));
+   if(observation?.length){
+    node(panel,'p',t('Riscontro separato sul display · solo lunedì · |Separate display observation · Monday only · ')+d.display.day);
+    scheduleView.render(panel,key,[observation],en);
+   }
+  }
+  const help={
+   electric:'La fascia limita la potenza consentita. I consensi richiedono anche un dispositivo abilitato. La protezione antigelo può fare eccezione.|The period limits permitted power. The heater must also be enabled. Frost protection can override this.',
+   buffer:'Parte alta indica la zona del serbatoio da scaldare.|Upper section identifies the part of the tank to heat.',
+   quiet:'Il primo livello limita leggermente i giri massimi del ventilatore e, se necessario, del compressore.|The first level slightly limits maximum fan speed and, if needed, compressor speed.',
+   vent:'La velocità associata ai codici dipende dalla configurazione. Verificala sul display.|Check the mode codes on the controller for this ventilation system.',
+   cool:'Verifica sul display il regime di raffrescamento associato al codice.|Check the cooling mode for this code on the controller.'
+  };
+  if(help[key])node(panel,'p',t(help[key]));
+  node(panel,'p',t('Un orario memorizzato non conferma il funzionamento. Viessmann 6150133, pp. 204, 229, 234, 246, 256, 260 e 289.|A stored schedule does not confirm operation. Viessmann 6150133, pp. 204, 229, 234, 246, 256, 260 and 289.'));
+ }
+ select.onchange=show;show();
+}
+
+function calendar(box,d,right,service,current,read){
+ const days=Array.from({length:7},(_,i)=>{
+  if(service==='loop')return current?d.circulation.week[i]:null;
+  const key=Object.keys(d.catalog).find(k=>d.catalog[k].program===service&&d.catalog[k].day===i);
+  return right[key]?.[1];
+ });
+ const prefix={hc:'2',hc2:'3',hc3:'4'}[service];
+ const targets=prefix?{1:read(prefix+'001'),2:read(prefix+'000')}:
+  service==='dhw'?{1:read('6000'),2:read('6000')}:{};
+ node(box,'p',t(programStatus(service,right)),'ob-permission');
+ scheduleView.render(box,service,days,en,targets);
+}
+
 function setup(d){
+ for(const [service,name] of Object.entries(additionalPrograms)){
+  if(Object.values(d.catalog).some(m=>m.program===service)){
+   for(const id of ['service5','program'])$(id).add(new Option(t(name),service));
+  }
+ }
  const sets=[...d.archive];
- const times=s=>Object.keys(s).filter(k=>d.catalog[k]&&!d.catalog[k].program).map(k=>s[k][0]);
+ const times=s=>Object.keys(s).filter(k=>d.catalog[k]).map(k=>s[k][0]);
  const titles=sets.map(s=>date(Math.max(...times(s))));
  if(Object.keys(d.baseline).length){sets.push(d.baseline);titles.push(t('Riferimento · |Reference · ')+date(Math.max(...times(d.baseline))))}
 
@@ -299,43 +397,59 @@ function vtCurve(box,ref,read){
  if(['2007','2006','2000'].some((k,i)=>read(k,true)!==[ref.slope,ref.offset,ref.room][i]))
   node(box,'p',t('La lettura selezionata non conferma tutti i parametri del grafico.|The snapshot does not match all chart settings.'),'vt-warn');
 }
-function vtWeek(box,d,right,service){
+// WO1C mode numbers are local to a service. A second target is not mode 2.
+function modeName(service,n){
+ const names={hc:{1:'Ridotto|Reduced',2:'Normale|Normal'},dhw:{1:'Sopra|Top',2:'Normale|Normal'},loop:{3:'Consentito|Allowed'}};
+ const name=names[service]?.[n];
+ return name?t(name):t('Da verificare · codice |Unverified code ')+n;
+}
+function liveTarget(now,sample){
+ const [ts,v,unit,q]=sample||[];
+ if(!Number.isFinite(now)||!Number.isFinite(ts)||ts>now||now-ts>90||
+    !Number.isFinite(v)||unit!=='°C'||!['ok','status:0'].includes(q))return '—';
+ return vtNum(v)+' °C · '+date(ts);
+}
+function targetGuide(box,service,read){
+ if(service==='loop'){
+  node(box,'p',t('La pompa può funzionare in queste fasce. Il comando di ricircolo è indicato separatamente.|The pump may run during these periods. Its command is shown separately.'));
+  return;
+ }
+ const heating=service==='hc';
+ node(box,'p',t(heating?
+ 'Le temperature indicano quanto si desidera in casa. La temperatura dell’acqua nei tubi può essere diversa.|These are room targets. Water in the pipes may be at a different temperature.':
+ 'Sopra e Normale usano lo stesso obiettivo. Con due sonde, Sopra riguarda la parte alta del bollitore e Normale l’intero volume. Con una sola sonda si controlla la temperatura in un solo punto. «Temp. 2» è una temperatura alternativa, usata solo quando richiesta.|Top and Normal share a target. With two sensors, Top heats the upper part and Normal the entire cylinder. One sensor measures a single point. Temp. 2 is an alternative target used only when requested.'));
+ const fields=heating?[['2000','Casa · Normale|Room · Normal'],['2001','Casa · Ridotto|Room · Reduced']]:
+  [['6000','Sopra e Normale|Top and Normal'],['600C','Temp. 2 · alternativa|Temp. 2 · alternative']];
+ const grid=node(box,'div','','vt-grid vt-targets');
+ const column=title=>{const col=node(grid,'div','');node(col,'strong',t(title));return col};
+ const saved=column('Obiettivi della lettura selezionata|Selected snapshot targets');
+ const current=column('Obiettivi attuali · ultima lettura|Current targets · last reading');
+ const targets=fields.map(([key,title])=>{
+  vtPair(saved,title,read(key));
+  return [key,vtPair(current,title,'—')];
+ });
+ const paint=vtPaint;
+ vtPaint=()=>{
+  paint?.();
+  for(const [key,el] of targets)el.textContent=liveTarget(vtPacket?.now,vtSamples[key]);
+ };
+ vtPaint();
+}
+function vtWeek(box,d,right,service,read){
  const loop=service==='loop',week=d.circulation;
  const current=week?.week?.length===7&&week.week_at<=d.now&&d.now-week.week_at<=90000;
+ targetGuide(box,service,read);
  node(box,'p',loop?t('Lettura separata · |Independent reading · ')+(current?date(week.week_at):t('Assente o scaduta|Missing or expired')):
- t('Acquisizione selezionata · orari indicativi|Selected snapshot · provisional times'));
- const names=t('Lun Mar Mer Gio Ven Sab Dom|Mon Tue Wed Thu Fri Sat Sun').split(' ');
+ t('Orari indicativi · |Provisional schedule · ')+$('right').selectedOptions[0].text);
+ calendar(box,d,right,service,current,read);
  const reference=d.display?.[loop?'loop':service==='hc'?'heating':'water'];
- const label=n=>t(({hc:['','Ridotto|Reduced','Normale|Normal'],dhw:['','Sopra|Top','Normale|Normal'],loop:['','','','Consentito|Allowed']})[service][n]||'—');
+ const label=n=>modeName(service,n);
  const clock=v=>String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0');
- const axis=node(box,'div','','vt-axis');
- for(const hour of ['00','06','12','18','24'])node(axis,'small',hour);
- names.forEach((name,i)=>{
-  const key=Object.keys(d.catalog).find(k=>d.catalog[k].program===service&&d.catalog[k].day===i);
-  const raw=loop?(current?week.week[i]:null):right[key]?.[1];
-  const row=node(box,'div','','vt-day');
-  node(row,'strong',name);const bars=node(row,'div','','vt-bars');
-  const times=node(row,'div','');
-  const slots=/^[a-f0-9]{48}$/i.test(raw)?(loop?circulationSlots(raw):raw.match(/.{6}/g)):[];
-  let invalid=false;
-  for(const block of slots){
-   if(block==='000000')continue;
-   const period=decodePeriods(block+'00'.repeat(21));
-   if(!period){invalid=true;continue}
-   const [a,b]=[0,2].map(j=>parseInt(block.slice(j,j+2),16)).map(x=>(x>>3)*60+(x&7)*10);
-   const phase=parseInt(block.slice(4),16);
-   const track=node(bars,'div','','track5'),bar=node(track,'span','');
-   bar.dataset.phase=phase;bar.style.left=a/14.4+'%';bar.style.width=(b-a)/14.4+'%';
-   const observed=i===0&&reference?.some(([start,end,n])=>a===start&&b===end&&phase===n);
-   node(times,'div',clock(a)+'–'+clock(b)+' · '+(observed?label(phase):t('Fase |Phase ')+phase));
-  }
-  if(invalid||!times.children.length)node(times,'div',raw?t('Da verificare|Check data'):'—');
- });
  if(reference?.length){
   node(box,'p',t('Display · lunedì · |Display · Monday · ')+d.display.day,'vt-ref');
   node(box,'p',reference.map(([a,b,n])=>clock(a)+'–'+clock(b)+' '+label(n)).join('  ·  '));
  }
- node(box,'p',t('Ogni riga indica una fascia consentita. Verifica giorni e priorità sul display.|Each line shows an allowed period. Check days and priorities on the display.'));
+ node(box,'p',t('Gli orari indicano quando il servizio è consentito. Sul display della regolazione, in caso di sovrapposizione prevale la barra più alta.|Periods show when operation is allowed. For overlaps, the highest bar on the controller display takes priority.'));
 }
 function vtLive(box,keys){
  const labels={'0101':'Esterna|Outside','0105':'Mandata|Flow','0106':'Ritorno|Return','010D':'Bollitore ACS|DHW tank','010B':'Accumulo|Buffer','0480':'Compressore|Compressor','0484':'Pompa secondaria|Secondary pump','048D':'Pompa CR1|HC1 pump','0490':'Ricircolo|Circulation','0494':'Valvola risc./ACS|Heating/DHW valve','16A4':'Potenza compressore|Compressor power',room:'Ambiente richiesto|Room target',flow:'Mandata richiesta|Flow target'};
@@ -396,7 +510,7 @@ function displaySettings(d,right,rows){
   return card;
  };
  const live=(title,keys)=>vtLive(vtCard(grid,title,'OptoBerry · '+t('In diretta|Live')),keys);
- const week=(title,key)=>vtWeek(vtCard(body,title,'WO1C · '+t('Settimana|Week')),d,right,key);
+ const week=(title,key)=>vtWeek(vtCard(body,title,'WO1C'),d,right,key,read);
  if(vtSection===0){
   settings('Riscaldamento · CR1|Heating · HC1',[['2000','Temp. nom. ambiente|Normal room target'],['2001','Temp. nom. amb. ridotta|Reduced room target'],['200E','Limite mandata|Flow limit'],['B000','Programma · codice|Program · code']]);
   vtCurve(vtCard(grid,'Curva di riscaldamento|Heating curve','WO1C · CR1'),d.display,read);
@@ -410,12 +524,8 @@ function displaySettings(d,right,rows){
  }else if(vtSection===2){
   settings('Accumulo e integrazione|Buffer and backup',[['7203','Isteresi accumulo|Buffer hysteresis'],['7204','Massima accumulo|Buffer limit'],['7202','Valore fisso accumulo|Fixed buffer setting'],['7902','Riscaldamento · codice|Heating · code'],['6015','Acqua calda · codice|Hot water · code']]);
   live('Serbatoio di accumulo|Buffer tank',['010B','0105','0106','0484']);
-  const card=vtCard(body,'Programmi impianto|System schedules',d.display?t('Display · lunedì · |Display · Monday · ')+d.display.day:'WO1C');
-  for(const [key,name] of [['buffer','Serbatoio di accumulo|Buffer tank'],['quiet','Rumorosità ridotta|Quiet operation'],['electric','Riscaldamento elettrico|Electric heating']]){
-   const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
-   vtPair(card,name,d.display?.[key]?.map(([a,b,n])=>hhmm(a)+'–'+hhmm(b)+' '+(key==='buffer'&&n===1?t('Sopra|Top'):t('Stadio |Stage ')+n)).join(' · ')||'—');
-  }
-  node(card,'p',t('Solo riscontri del display. Una fascia non prova che la resistenza sia accesa.|Display observations only. A schedule does not prove that the heater is running.'));
+  const card=vtCard(body,'Programmi impianto|System schedules','WO1C');
+  systemSchedules(card,d,right,read);
  }else{
   live('Pompa di calore|Heat pump',['0480','16A4','0484','0494','0105','0106']);
   const card=vtCard(grid,'Consultazione|Explore','OptoBerry');
@@ -423,7 +533,7 @@ function displaySettings(d,right,rows){
   node(card,'p',t('Il protocollo di esercizio settimanale è consultabile sulla centralina.|See the controller for the weekly operating log.'));
  }
  const guide=[
-  'Sul display · Programma di esercizio, funzione party, funzione economica e ferie. Il codice del programma resta da confermare.|On the display · Operating program, party, economy and holidays. Program code mapping is pending.',
+  'Sul display · Programma di esercizio, funzione party, funzione economica e ferie. Le deroghe temporanee possono modificare gli orari.|On the display · Operating program, party, economy and holidays. Temporary overrides may change operation.',
   'Sul display · Produzione singola, accensione e arresto ottimizzati. Le fasce possono sovrapporsi.|On the display · One-off heating, optimised start and stop. Periods may overlap.',
   'Il valore fisso è un parametro della modalità a temperatura fissa. I consensi elettrici sono separati dai comandi effettivi.|The fixed target applies to fixed temperature mode. Electric permissions are distinct from outputs.',
   'La conferma degli avvisi, le impostazioni e il funzionamento manuale restano sulla centralina.|Acknowledging warnings, settings and manual operation remain on the controller.'

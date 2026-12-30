@@ -108,7 +108,7 @@ class PanelTests(AioHTTPTestCase):
         example = ROOT.parent / 'examples' / 'display-reference.example.json'
         self.assertEqual(data['display'], display_reference(example))
         self.assertEqual(len(data['display']['curve']), 5)
-        self.assertEqual(len([v for v in data['catalog'].values() if v.get('program')]),14)
+        self.assertEqual(len([v for v in data['catalog'].values() if v.get('program')]),56)
         self.assertEqual(len(data['circulation']['week']),7)
         self.assertNotEqual(data['archive'][0]['2000'], data['archive'][1]['2000'])
         self.assertEqual((await self.client.post('/settings.json')).status, 405)

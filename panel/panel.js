@@ -54,7 +54,7 @@ const labels={
 '1680':'JAZ totale|Overall JAZ','1681':'JAZ riscaldamento|Heating JAZ','1682':'JAZ ACS|DHW JAZ'};
 const keys=Object.keys(labels);
 const grade=k=>k==='08E0'?'A':['1A54','0700','0704','0708','0710','04C1'].includes(k)?'C':'B';
-let en=localStorage.lang==='en', rows={}, periods={}, received=0, stamp=0, stream, page, detail,
+let en=(()=>{try{return localStorage.lang==='en'}catch{return false}})(), rows={}, periods={}, received=0, stamp=0, stream, page, detail,
     hours=1, technical=false, serial=0, previous='', mode='', lastModeTime=0, plots=[], graphTime=0;
 const tr=s=>s.split('|')[+en]||s.split('|')[0];
 const t=k=>tr(words[k]), nameOf=k=>tr(labels[k]);
@@ -296,6 +296,7 @@ function refreshMode(){
  put($('room5'),$('roomGoal').textContent);put($('flow5'),$('flowGoal').textContent);
  put($('weekTitle'),tr('Orari del ricircolo acqua calda|Hot water circulation schedule'));
 }
+scheduleView.setup();
 let extra={}, previousWeek='';
 function renderCircuit(){
  const text=(id,s)=>put($(id),tr(s));
@@ -318,29 +319,13 @@ function renderCircuit(){
  put($('flowDiff'),ok?(delta>0?'+':'')+num(delta)+' K':'—');
  text('weekTitle','Programma ricircolo ACS|DHW circulation schedule');
  put($('weekStamp'),weekly?date(extra.week_at):tr('Non disponibile|Unavailable'));
- text('weekNote',weekly?'Orari consentiti. Per il comando guarda Acqua calda. Il numero tra parentesi è il codice di modalità. Espandi un giorno per vedere gli 8 blocchi originali.|Allowed times. See Hot water for the command. Brackets show mode codes. Expand a day to inspect all 8 raw slots.':'In attesa di una settimana completa.|Waiting for a complete week.');
+ text('weekNote',weekly?'Orari consentiti. Per il comando guarda Acqua calda.|Allowed periods. See Hot water for the command.':'In attesa di una settimana completa.|Waiting for a complete week.');
  const signature=JSON.stringify([en,weekly?extra.week:null]);
  if(previousWeek===signature)return;
  previousWeek=signature;
  const container=$('weekRows');container.replaceChildren();
  if(!weekly)return;
- const days=tr('Lun Mar Mer Gio Ven Sab Dom|Mon Tue Wed Thu Fri Sat Sun').split(' ');
- const hm=x=>String(x>>3).padStart(2,'0')+':'+String((x&7)*10).padStart(2,'0');
- extra.week.forEach((raw,i)=>{
-  const box=node('details','',container), title=node('summary','',box);
-  node('strong',days[i],title);
-  const blocks=raw.match(/.{6}/g), ranges=[];
-  let unknown=false;
-  for(const block of circulationSlots(raw)){
-   const [a,b,m]=block.match(/../g).map(x=>parseInt(x,16));
-   if(!a&&!b){if(m)unknown=true;continue}
-   if(b<=a||b>192||(a&7)>5||(b&7)>5){unknown=true;continue}
-   ranges.push(hm(a)+'–'+hm(b)+' ['+m+']');
-  }
-  if(unknown||!ranges.length)ranges.push(tr('Verifica byte|Check bytes'));
-  node('span',ranges.join(' · '),title);
-  node('code',blocks.join(' '),box);
- });
+ scheduleView.render(container,'loop',extra.week,en);
 }
 function readingStatus(count,last){
  const unavailable=$('notice').dataset.level==='unknown';

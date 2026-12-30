@@ -64,20 +64,12 @@ code{font:600 13px monospace;color:var(--accent);margin-right:12px}
 #weekly .weekrow>span{min-width:0}
 #weekly .weekrow span span{white-space:normal}
 
-.compare{margin:14px 0}.day5 small{overflow-wrap:anywhere}
+.compare{margin:14px 0}
 #service5{width:auto;max-width:100%}#diff5 p{margin-top:8px}
 #advanced5 .sheet{margin:0}#advanced5 .filter{padding:0 12px}
 #advanced5 .card{box-shadow:none;margin:0}
 
 #status{margin-bottom:13px}
-.track5 span[data-phase="1"]{background:#527493}
-.track5 span[data-phase="2"]{background:#007761;height:60%;top:20%}
-.day5 small span{display:block}
-.day5 small span[data-phase="1"]{color:#375d7f}
-.day5 small span[data-phase="2"]{color:#00634d}
-.day5{grid-template-columns:110px 1fr 315px}
-@media(max-width:760px){.day5{grid-template-columns:1fr auto}.day5 small{font-size:11.5px}}
-@media(max-width:405px){.day5{grid-template-columns:1fr}.day5 small{text-align:left;font-size:13px}.track5{grid-column:1;grid-row:3}}
 
 .vt-switch,.vt-menu{display:flex;gap:6px;flex-wrap:wrap;margin:15px 0}
 .vt-switch button{font-weight:650}
@@ -96,23 +88,17 @@ code{font:600 13px monospace;color:var(--accent);margin-right:12px}
 #vt figure{margin:12px 0 0}
 #vt svg{width:100%;display:block;color:var(--accent);font-size:15px;text-anchor:middle;font-weight:650}
 #vt select{margin-top:18px;width:100%}
-.vt-pair,.vt-day{border-top:1px solid #e4ebe8;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0}
+.vt-pair{border-top:1px solid #e4ebe8;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0}
 .vt-pair b{text-align:right;color:var(--accent)}
 .vt-pair span{color:var(--muted)}
-#vt .vt-axis{display:flex;justify-content:space-between;margin:16px 180px 4px 60px}
-.vt-day{display:grid;grid-template-columns:48px 1fr 168px;font-size:14px}
-.vt-bars{display:grid;gap:6px}
-#vt .track5{grid-column:auto;grid-row:auto;height:14px}
-#vt .track5 span{top:0;height:100%}
+
 #vt a{min-height:48px;color:var(--accent)}
 #vt summary{min-height:44px;line-height:1.6;padding:10px 0}
 @media(max-width:680px){
  .vt-switch,.vt-menu{display:grid;grid-template-columns:1fr 1fr;font-size:14px}
  .vt-switch button,.vt-menu button{padding:7px 3px}
  #vt .card{padding:14px}
- .vt-day{grid-template-columns:1fr auto;gap:6px}
- .vt-bars{grid-area:2/1/3/3}
- #vt .vt-axis{margin:14px 0 4px}
+
 }
 
 #backup {margin-block: 1rem}
@@ -164,3 +150,8 @@ code{font:600 13px monospace;color:var(--accent);margin-right:12px}
 .ob input{font-size:16px!important}
 .ob h2{font-size:19px}
 }
+
+#vt .vt-targets{margin-top:14px;column-gap:32px}
+.vt-targets strong{display:block;margin-bottom:6px}
+.ob-permission{font-weight:650}
+#vt select{max-width:100%}

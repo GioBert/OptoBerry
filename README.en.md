@@ -96,6 +96,10 @@ Select the OptoBerry logo in the panel to open the project on GitHub in a new ta
 | [Configuration](docs/configuration.en.md) | Check [target temperatures and schedules](images/schedule.png). |
 | [System](docs/diagnostics.en.md#views) | Find a parameter by name or address and open its technical details. |
 
+## Schedules
+
+Under **Configuration → Display preferences**, switch the default from **Week** to **Summary**. Summary groups consecutive days with identical schedules. The browser remembers this choice for the current site. Each calendar’s buttons switch only that schedule until the page reloads. Tap a bar or move the slider to inspect a time. Original periods remain available. Missing readings are distinct from days with no periods. A schedule does not confirm actual operation.
+
 ## Explore the Vitotronic display
 
 **Browse familiar heat pump menus on your computer or phone.**
@@ -157,3 +161,9 @@ The [register dictionary](wo1c/KNOWLEDGE.md#english) includes addresses, formula
 OptoBerry is an independent project. Trademarks belong to their owners. [MIT license](LICENSE)
 
 © 2026 GioBert · [GitHub](https://github.com/GioBert) · Built with AI
+
+### WO1C schedule coverage
+
+In **Configuration → System → System schedules**, choose heating circuit 2 or 3, heating or cooling buffer, ventilation or electric backup. Heating and Hot water retain their own views. Read-only collection requires daily surveys and the extended WO1C profile (or a validated local catalog) on revision 204d041a0000044e. Circulation runs on its own cycle. Older snapshots may lack services. Quiet hours rely on dated display observations when available.
+
+Permissions refer to the selected snapshot. An excluded circuit may retain a schedule. Temporary overrides and physical operation need separate evidence. Technical references include Viessmann 6150133, pp. 204, 229, 234, 246, 256, 260, 289 and 5817955 IT, pp. 26, 30–45.

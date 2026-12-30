@@ -14,10 +14,28 @@
 <div class="tools"><button id="lang">EN</button></div></div></header>
 <main class="wrap">
 <div id="notice" role="status" hidden></div>
-<div class="heading"><div><div class="eyebrow">Vitocal 200-S</div>
+<div class="heading"><div><div class="eyebrow">OptoBerry</div>
 <h1 data-t="Configurazione|Configuration"></h1></div>
 <strong id="lock" data-t="Pompa in sola lettura|Pump read only"></strong></div>
 <p id="status" role="status">…</p>
+<details class="card fold" id="schedulePreferences">
+<summary data-t="Preferenze di visualizzazione|Display preferences"></summary>
+<div class="pad">
+<label for="scheduleDefault" data-t="Vista predefinita dei programmi orari|Default schedule view"></label>
+<select id="scheduleDefault"><option value="week" data-t="Settimana|Week"></option><option value="summary" data-t="Sintesi|Summary"></option></select>
+<p data-t="Settimana mostra i sette giorni. Sintesi riunisce i giorni consecutivi con gli stessi orari. La scelta vale per tutti i programmi in questo browser. I pulsanti sui singoli calendari cambiano la vista solo fino a quando ricarichi la pagina.|Week shows all seven days. Summary groups consecutive days with identical schedules. This choice applies to every schedule in this browser. Each calendar’s buttons switch views until you reload the page."></p>
+<small role="status" id="scheduleSaved"></small></div></details>
+<details class="card" id="compatibility">
+<summary data-t="Il tuo impianto è diverso? Verifica la compatibilità|Different system? Check compatibility"></summary>
+<p data-t="Il pannello di riferimento usa la regolazione Vitotronic WO1C. Le funzioni disponibili dipendono dal modello e dagli accessori. Se manca un circuito o una voce non corrisponde al display, possiamo valutare come aggiungere il supporto.|The reference panel uses a Vitotronic WO1C controller. Features depend on the model and accessories. If a circuit is missing or an entry differs from your display, we can assess support for it."></p>
+<strong data-t="Cosa indicare nella richiesta|What to include in a request"></strong>
+<ul>
+<li data-t="Modello e tipo dell’apparecchio, modello della regolazione e versione software, se visibile.|Appliance model and type, controller model and software version if shown."></li>
+<li data-t="Numero e tipo di circuiti, per esempio pavimento o radiatori. Indica gli accessori interessati, come bollitore, accumulo, sonde o miscelatori.|Number and type of circuits, such as underfloor heating or radiators. List relevant equipment such as a hot water cylinder, buffer tank, sensors or mixers."></li>
+<li data-t="Voce mancante o diversa e percorso nel menu della regolazione. Se utile, allega una foto ritagliata della sola voce.|Missing or different item and its menu path on the controller. If helpful, attach a cropped photo of just that item."></li>
+</ul>
+<p data-t="Nessun invio automatico. Ometti nomi, indirizzi, matricole, codici QR e dati di rete. Evita password, chiavi, backup e registri completi. Non cambiare le impostazioni per raccogliere i dati.|Nothing is sent automatically. Omit names, addresses, serial numbers, QR codes and network details. Leave out passwords, keys, backups and full logs. Do not change settings to collect information."></p>
+</details>
 <section class="card ob" id="obProfile" hidden>
 <div class="obNames">
 <div><span data-t="Casa|Home"></span><strong id="obHome"></strong></div>
