@@ -571,7 +571,7 @@ async function setupRecovery(){
   429:'Attendi un minuto e riprova.|Wait a minute and try again.',
   space:'Spazio insufficiente sul Raspberry.|Insufficient space on the Raspberry Pi.',
   busy:'Un’altra operazione è in corso. Riprova tra poco.|A job is already running. Try again shortly.',
-  conflict:'Identità diversa o campioni in conflitto. Nessun dato sostituito.|Different identity or conflicting samples. No data replaced.',
+  conflict:'Identità diversa o dati in conflitto. Nessun dato sostituito.|Different identity or conflicting data. No data replaced.',
   invalid:'Controlla i dati, il tipo di archivio, la chiave e lo spazio disponibile.|Check the details, archive type, key and free space.'
  };
  let job='', busy=false;
@@ -692,18 +692,24 @@ async function setupRecovery(){
     await api('inspect',{job,key:await key.files[0].text()});
     const result=await wait();
     start(label+' · '+t('Conferma|Confirm'),history?
-     'Aggiunge solo campioni mancanti. I dati più recenti saranno conservati.|Only missing samples are added. Newer data will be preserved.':
+     'Integra campioni e cronistoria delle segnalazioni. I dati più recenti saranno conservati.|Merge samples and diagnostic history. Newer data will be preserved.':
      'Sostituisce nomi, schede, riferimenti e opzioni locali. Conserva le credenziali e la connessione MQTT. Il pannello si riavvierà.|Replaces names, equipment, references and local settings. Credentials and active MQTT are preserved. The panel will restart.');
+    const counts=r=>[
+     t('Campioni da aggiungere|Samples to add')+' · '+r.added.toLocaleString(locale),
+     t('Intervalli nuovi o estesi|New or extended intervals')+' · '+(r.runs??0).toLocaleString(locale),
+     t('Nuove cronistorie|New snapshots')+' · '+(r.batches??0).toLocaleString(locale)];
     const summary=document.createElement('strong');
-    summary.textContent=new Date(result.created*1000).toLocaleString(locale)+' · '+(history?
-     result.rows.toLocaleString(locale)+t(' campioni, da aggiungere | samples, to add ')+result.added.toLocaleString(locale):result.names.join(' / '));
+    summary.textContent=new Date(result.created*1000).toLocaleString(locale);
+    for(const line of history?[t('Campioni nel backup|Archived samples')+' · '+result.rows.toLocaleString(locale),...counts(result)]:result.names){
+     summary.append(document.createElement('br'),line);
+    }
     fields.append(summary);
     const confirm=password();
     step('Conferma ripristino|Confirm restore',async()=>{
      await api('apply',{job,password:confirm.value});confirm.value='';
      const result=await wait();
      show(await api('profile'));
-     finish(history?t('Campioni aggiunti · |Samples added · ')+result.added.toLocaleString(locale):
+     finish(history?t('Campioni aggiunti · |Samples added · ')+result.added.toLocaleString(locale)+' · '+counts(result).slice(1).join(' · '):
       t('Configurazione ripristinata. Ricarica la pagina.|Configuration restored. Reload the page.'));
     });
    });

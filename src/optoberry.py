@@ -13,6 +13,8 @@ import time
 import tomllib
 from datetime import datetime, timezone
 
+import message_log
+import message_scan
 from protocol import Controller, PLAN, decode
 
 STATE = Path('/var/lib/optoberry')
@@ -34,6 +36,7 @@ def database(path):
         CREATE TABLE IF NOT EXISTS commands (
           created INTEGER PRIMARY KEY, previous INTEGER, target INTEGER, outcome TEXT);
     """)
+    message_log.install(db)
     return db
 
 
@@ -43,7 +46,14 @@ def prune(db, now):
     db.commit()
 
 
+# A failed serial exchange requires the normal session resynchronization.
+# Keep the optional scanner out of subsequent reconnects during cooldown.
+history_retry = 0
+
+
 def session(db, cfg, server):
+    global history_retry
+    scanner = None
     import serial
     from serial.tools.list_ports import comports
     devices = [p.device for p in comports() if (p.vid,p.pid)==(0x1a86,0x7523)]
@@ -149,7 +159,22 @@ def session(db, cfg, server):
                         except (OSError, ValueError, KeyError, TypeError):
                             campaign.stop()
                             logging.exception('Phase campaign disabled')
-                    STOP.wait(min(.15,max(0,due[k]-time.monotonic())))
+                    # Reuse idle time only after all existing work has had its turn.
+                    idle = time.monotonic()
+                    if (monitor and monitor.confirmed and not monitor.group
+                            and not STOP.is_set() and idle >= history_retry
+                            and monitor.next-idle >= .40 and due[k]-idle >= .75
+                            and (not survey or not survey.pending or survey.next-idle >= .27)
+                            and (not campaign or campaign.off or campaign.next-idle >= .40)):
+                        if scanner is None:
+                            scanner = message_scan.Scanner(db)
+                        try:
+                            scanner.tick(controller,latest,idle,due[k])
+                        except (OSError,ValueError):
+                            history_retry = time.monotonic()+3600
+                            logging.exception('A801 suspended for one hour')
+                            raise
+                    STOP.wait(max(0,min(idle+.15,due[k])-time.monotonic()))
                     continue
                 raw = controller.read(k)
                 stamp = datetime.now(timezone.utc)
@@ -159,6 +184,8 @@ def session(db, cfg, server):
                 utc = int(stamp.timestamp())
                 row = db.execute('INSERT INTO samples VALUES(NULL,?,?,?,?,?,?,?,?)',
                     (utc,stamp.astimezone().isoformat(),k,raw,value,unit,quality,controller.frame))
+                if k in message_log.SOURCES:
+                    message_log.record(db,k,row.lastrowid,utc,raw,quality,latest.get('08E0'))
                 latest[k] = dict(seq=row.lastrowid,utc=utc,value=value,unit=unit,
                                  raw=raw.hex(),quality=quality)
                 due[k] = max(due[k]+PLAN[k][0],time.monotonic()+.14)
@@ -167,6 +194,8 @@ def session(db, cfg, server):
                 controller.close()
                 logging.info('EOT confirmed')
             finally:
+                if scanner is not None:
+                    scanner.interrupt()
                 db.commit()
 
 

@@ -17,3 +17,17 @@ body:has(#qualityBox) nav a[data-notices="?"]::after{position:absolute;left:100%
 #noticeLog small{display:block}
 #events>article>h2{display:none}
 #noticeLog h3{margin-top:0}
+
+#noticeLog section,#noticeLog>details{border-top:1px solid var(--line);margin:18px 0;padding-top:16px}
+#noticeLog h3{margin:0 0 8px;font-size:18px}
+#noticeLog p,#activeSignals p{line-height:1.55;margin:7px 0}
+#noticeLog summary{padding:10px 0;min-height:44px}
+#noticeLog article{padding:14px 18px;border:1px solid var(--line);border-left:4px solid #bc8126;border-radius:12px;line-height:1.55;margin:12px 0}
+#noticeLog article strong{display:block;font-size:17px;margin-bottom:6px}
+#noticeLog small{overflow-wrap:anywhere;line-height:1.5;color:var(--muted)}
+#noticeLog .nativeRow{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.nativeRow strong{text-align:center;background:#e2f2ef;color:#075e50;border-radius:7px;padding:6px}
+#noticeLog .gapNote{padding:10px 12px;border-radius:8px;color:#754407;background:#fff2d6}
+@media(max-width:600px){#noticeLog .nativeRow{grid-template-columns:auto 1fr;gap:6px 12px}.nativeRow span{grid-row:2;grid-column:1/-1}.nativeRow b{text-align:right}#noticeLog article{padding:12px}}
+
+.nativeRow small{grid-column:1/-1}

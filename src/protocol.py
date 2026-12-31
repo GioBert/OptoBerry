@@ -104,6 +104,25 @@ class Controller:
         self.last = time.monotonic()
         return result
 
+    def history_slot(self, index):
+        """Fixed read-only RPC. Never accept arbitrary operations or payloads."""
+        if not self.ready or type(index) is not int or not 0 <= index < 30:
+            raise ValueError('invalid history request')
+        from message_log import captured_slot
+        port = self.port
+        timeout, write_timeout = port.timeout, port.write_timeout
+        try:
+            port.timeout, port.write_timeout = .35, .08
+            port.write(packet(bytes.fromhex('0007a80109') + bytes([index])))
+            frame = port.read(18)
+            if captured_slot(frame)['slot'] != index:
+                raise ValueError('history slot mismatch')
+            port.write(b'\x06')
+            self.last = time.monotonic()
+            return frame
+        finally:
+            port.timeout, port.write_timeout = timeout, write_timeout
+
     def change(self, db, cfg, request):
         if (not self.ready or cfg.get('writes_enabled') is not True
                 or cfg.get('allow')!=['room_normal'] or request.get('name')!='room_normal'):

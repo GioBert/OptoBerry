@@ -90,6 +90,47 @@ def install_system(stage):
         raise
 
 
+def merge_diagnostics(db, apply):
+    if apply:
+        b.messages.install(db)
+    tables={r[0] for r in db.execute("SELECT name FROM main.sqlite_master WHERE type='table'")}
+    runs=batches=high=0
+    for row in db.execute('SELECT * FROM incoming.message_runs_v1 ORDER BY source,first_seq'):
+        source,first,last,start,end,*identity=row
+        high=max(high,last)
+        prior=None
+        if 'message_runs_v1' in tables:
+            prior=db.execute("""SELECT * FROM main.message_runs_v1 WHERE source=? AND first_seq<=?
+                                ORDER BY first_seq DESC LIMIT 1""",(source,last)).fetchone()
+        if prior and prior[2]>=first:
+            if (prior[1]!=first or prior[3]!=start or list(prior[5:])!=identity
+                    or (prior[2]==last and prior[4]!=end)
+                    or (prior[2]-last)*(prior[4]-end)<0):
+                raise Conflict()
+            if prior[2]>=last:
+                continue
+            if apply:
+                db.execute("""UPDATE main.message_runs_v1 SET last_seq=?,last_utc=?
+                               WHERE source=? AND first_seq=?""",(last,end,source,first))
+        elif apply:
+            db.execute('INSERT INTO main.message_runs_v1 VALUES(?,?,?,?,?,?,?,?,?,?)',row)
+        runs+=1
+    for row in db.execute('SELECT * FROM incoming.message_display_v1'):
+        prior=None
+        if 'message_display_v1' in tables:
+            prior=db.execute('SELECT * FROM main.message_display_v1 WHERE evidence=?',(row[0],)).fetchone()
+        if prior:
+            if prior!=row:
+                raise Conflict()
+            continue
+        if apply:
+            db.execute('INSERT INTO main.message_display_v1 VALUES(?,?,?)',row)
+        batches+=1
+    if apply:
+        b.advance_sequence(db,high)
+    return dict(runs=runs,batches=batches)
+
+
 def merge(stage, apply=False):
     live = b.STATE/'data.sqlite'
     require(live.is_file() and not live.is_symlink())
@@ -135,6 +176,7 @@ def merge(stage, apply=False):
             if high > last and db.execute('SELECT max(seq) FROM main.samples').fetchone()[0] != (last or None):
                 if db.execute(conflict).fetchone():
                     raise Conflict()
+            details=merge_diagnostics(db,True)
             if added:
                 db.execute('INSERT INTO main.samples '+missing)
                 added = db.execute('SELECT changes()').fetchone()[0]
@@ -148,7 +190,9 @@ def merge(stage, apply=False):
                 if combined != surveys:
                     atomic(prior, b.encode(surveys), True)
                 raise
-    return dict(added=added, surveys=len(combined))
+        else:
+            details=merge_diagnostics(db,False)
+    return dict(added=added, surveys=len(combined), **details)
 
 
 class Conflict(Exception):

@@ -168,7 +168,7 @@ class Panel:
                 data = {"now": int(time.time()), "demo": self.demo}
                 from alerts import current
                 data['alert'] = current({k:dict(utc=r[0], value=r[1], quality=r[3], raw=r[4])
-                                         for k,r in rows.items() if k.startswith('07') or k=='0480'}, data['now'])
+                                         for k,r in rows.items() if k.startswith('07') or k=='0480'}, data['now'], details=True)
                 import wo1c_live
                 data['wo1c'] = (wo1c_live.demo(data['now']) if self.demo else
                                  wo1c_live.read(data['now'], preferences=self.live_display))

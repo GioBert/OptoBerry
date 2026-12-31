@@ -1,5 +1,8 @@
 """Only synthetic local data. No service commands or hardware."""
 import asyncio
+import io
+import message_log as ml
+from test_message_log import frame
 import contextlib
 import json
 from pathlib import Path
@@ -131,6 +134,78 @@ class Recovery(unittest.IsolatedAsyncioTestCase):
             r.install_system(stage)
         self.assertEqual(before,{p.name:p.read_bytes() for p in b.ETC.iterdir()})
 
+    def seed_diagnostics(self):
+        frames=[[100+i,frame(i,30-i,i%2).hex()] for i in range(30)]
+        with contextlib.closing(database(b.STATE/'data.sqlite')) as db:
+            ml.record(db,'0700',25,100,bytes(32),'raw',dict(utc=90,raw='00'*8,quality='raw'))
+            ml.record(db,'0700',28,120,bytes(32),'raw')
+            ml.display_batch(db,'photo',None,[dict(id=1,source='WO1C',wall='2025-01-01T10:00',code='2C',state='end')])
+            ml.display_batch(db,'memory',129,dict(revision='204d041a0000044e',frames=frames))
+            db.commit()
+
+    def test_history_versions(self):
+        self.seed_diagnostics()
+        out=io.BytesIO()
+        b.write_archive(out,'history',self.root)
+        items=list(map(json.loads,out.getvalue().splitlines()))
+        self.assertEqual(items[0]['version'],4)
+        self.assertEqual(items[-1],dict(rows=20,run=1,batch=2))
+        def restore(rows):
+            with tempfile.TemporaryDirectory() as d:
+                stream=io.BytesIO(b''.join(map(b.encode,rows)))
+                b.read_archive(stream,Path(d),'history')
+                with contextlib.closing(database(Path(d)/'data.sqlite')) as db:
+                    return db.execute('INSERT INTO samples(utc) VALUES(1)').lastrowid, ml.display_history(db)
+        seq,events=restore(items)
+        self.assertEqual((seq,len(events)),(29,15))
+        for version in (2,3):
+            old=[dict(items[0],version=version),*items[1:21],dict(rows=20)]
+            self.assertEqual(restore(old),(21,None))
+        for index,value in [(0,'9999'),(5,'ZZ'),(8,9999),(6,'bad')]:
+            bad=json.loads(json.dumps(items))
+            bad[21]['run'][index]=value
+            with self.assertRaises(ValueError):
+                restore(bad)
+        for change in ('revision','frames','checksum','count','duplicate'):
+            bad=json.loads(json.dumps(items))
+            data=bad[22]['batch'][2]
+            if change=='revision': data['revision']='unsupported'
+            if change=='frames': data['frames'].pop()
+            if change=='checksum': data['frames'][0][1]='00'*18
+            if change=='count': bad[-1]['run']=2
+            if change=='duplicate': bad.insert(22,bad[22])
+            with self.assertRaises(ValueError):
+                restore(bad)
+
+    def test_diagnostic_merge(self):
+        self.seed_diagnostics()
+        with contextlib.closing(database(self.root/'data.sqlite')) as dest, contextlib.closing(
+                database(b.STATE/'data.sqlite')) as src:
+            src.backup(dest)
+            dest.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+            src.execute('UPDATE message_runs_v1 SET last_seq=25,last_utc=100')
+            src.execute('DELETE FROM message_display_v1')
+            src.commit()
+            self.assertEqual(r.merge(self.root)['runs'],1)
+            self.assertEqual(r.merge(self.root,True)['batches'],2)
+            self.assertEqual(r.merge(self.root,True)['batches'],0)
+            ml.record(src,'0700',31,135,bytes(32),'raw')
+            src.commit()
+            self.assertEqual(r.merge(self.root,True)['runs'],0)
+            self.assertEqual(src.execute('SELECT last_seq FROM message_runs_v1').fetchone(),(31,))
+            src.execute('DELETE FROM message_runs_v1')
+            src.execute("UPDATE message_display_v1 SET acquired=111 WHERE evidence='memory'")
+            src.commit()
+            with self.assertRaises(r.Conflict):
+                r.merge(self.root,True)
+            self.assertEqual(src.execute('SELECT count(*) FROM message_runs_v1').fetchone(),(0,))
+            src.execute("UPDATE message_display_v1 SET acquired=129 WHERE evidence='memory'")
+            ml.record(src,'0700',26,110,bytes(32),'raw')
+            src.commit()
+            for apply in (False,True):
+                with self.assertRaises(r.Conflict):
+                    r.merge(self.root,apply)
+
     def test_merge(self):
         with contextlib.closing(database(self.root/'data.sqlite')) as dest, contextlib.closing(
                 database(b.STATE/'data.sqlite')) as src:
@@ -164,6 +239,11 @@ class Recovery(unittest.IsolatedAsyncioTestCase):
         await web.UnixSite(runner,server.RECOVERY).start()
         original = r.profile()
         self.assertEqual((await self.post('profile'))['names'], original['names'])
+        self.seed_diagnostics()
+        with contextlib.closing(database(b.STATE/'data.sqlite')) as db:
+            ml.display_batch(db,'partial',150,dict(revision='204d041a0000044e',partial=True,
+                                                  frames=[[150,frame(0).hex()]]))
+            db.commit()
         password = self.password
         for kind in ('system','history'):
             key = (await self.post('key'))['key']
@@ -179,6 +259,8 @@ class Recovery(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(r.profile()['id'],original['id'])
             else:
                 with contextlib.closing(database(b.STATE/'data.sqlite')) as db:
+                    db.execute('DELETE FROM message_runs_v1')
+                    db.execute('DELETE FROM message_display_v1')
                     db.execute('DELETE FROM samples WHERE seq=7')
                     db.execute('INSERT INTO samples(seq) VALUES(21)')
                     db.commit()
@@ -205,6 +287,8 @@ class Recovery(unittest.IsolatedAsyncioTestCase):
             j,answer=await check(data,key)
             self.assertTrue(answer.get('done'),answer)
             self.assertEqual(r.profile(),saved)
+            if kind=='history':
+                self.assertEqual((answer['runs'],answer['batches']),(1,3))
             await self.post('apply',job=j,password=password)
             self.assertTrue((await self.wait(j)).get('done'))
             self.assertEqual(r.profile(),original)
@@ -212,4 +296,7 @@ class Recovery(unittest.IsolatedAsyncioTestCase):
         with contextlib.closing(database(b.STATE/'data.sqlite')) as db:
             self.assertEqual(db.execute('SELECT count(*) FROM samples').fetchone(),(21,))
             self.assertEqual(db.execute('PRAGMA integrity_check').fetchone(),('ok',))
+            self.assertEqual(len(ml.display_history(db)),15)
+            self.assertEqual(db.execute('SELECT count(*) FROM message_display_v1').fetchone(),(3,))
+            self.assertEqual(db.execute('SELECT last_seq FROM message_runs_v1').fetchone(),(28,))
             self.assertEqual(db.execute('SELECT count(*) FROM commands').fetchone(),(0,))

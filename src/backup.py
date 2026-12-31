@@ -16,6 +16,7 @@ import tempfile
 import time
 from uuid import UUID, uuid4
 
+import message_log as messages
 from protocol import PLAN
 from wo1c_plus import HISTORY
 
@@ -54,7 +55,7 @@ def header(data):
     if data['version'] == 1:
         require('names' not in data)
         data.update(version=2, names=[data.pop('home'), data.pop('plant')])
-    require(data['version'] in (2, 3) and data['kind'] in ('system', 'history'))
+    require(data['version'] in ((2, 3, 4) if data['kind']=='history' else (2, 3)) and data['kind'] in ('system', 'history'))
     require(set(data) == {'format', 'version', 'kind', 'id', 'created', 'names', 'files'})
     require(type(data['created']) is int and 0 < data['created'] < 2**40)
     require(isinstance(data['files'], dict))
@@ -249,6 +250,44 @@ def register(rename):
             os.link(new, path)
 
 
+def diagnostic_run(row, ends):
+    require(isinstance(row,list) and len(row)==10)
+    source, first, last, start, end, raw, quality, boundary, clock, ref = row
+    require(source in messages.SOURCES and quality=='raw')
+    require(type(first) is type(last) is int and ends.get(source,0)<first<=last<2**63-1)
+    require(type(start) is type(end) is int and 0<start<=end<2**40)
+    require(first!=last or start==end)
+    require(boundary in ('initial','gap','clock','change'))
+    require(isinstance(raw,str) and re.fullmatch('[0-9A-F]{18}' if source=='0710' else '[0-9A-F]{64}',raw))
+    if clock is not None or ref is not None:
+        require(type(clock) is int and 0<clock<=start<=clock+130)
+        require(isinstance(ref,str) and re.fullmatch('[0-9A-F]{16}',ref))
+    ends[source]=last
+    return source,first,last,start,end,bytes.fromhex(raw),quality,boundary,clock,bytes.fromhex(ref) if ref else None
+
+
+def diagnostics(db):
+    tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if 'message_runs_v1' in tables:
+        ends={}
+        for row in db.execute("""SELECT source,first_seq,last_seq,first_utc,last_utc,hex(raw),
+                quality,boundary,clock_utc,CASE WHEN clock_raw IS NOT NULL THEN hex(clock_raw) END
+                FROM message_runs_v1 ORDER BY source,first_seq"""):
+            diagnostic_run(list(row),ends)
+            yield 'run', row
+    if 'message_display_v1' in tables:
+        for key,at,text in db.execute('SELECT * FROM message_display_v1 ORDER BY evidence'):
+            rows=json.loads(text)
+            messages.batch_payload(key,at,rows)
+            yield 'batch', (key,at,rows)
+
+
+def advance_sequence(db, high):
+    if high:
+        if not db.execute("UPDATE main.sqlite_sequence SET seq=max(seq,?) WHERE name='samples'",(high,)).rowcount:
+            db.execute("INSERT INTO main.sqlite_sequence VALUES('samples',?)",(high,))
+
+
 def write_archive(stream, kind, stage, check=None):
     system = kind == 'system'
     profile = identity(load(ETC/PROFILE))
@@ -263,7 +302,7 @@ def write_archive(stream, kind, stage, check=None):
     if system:
         system_options(files)
     validate_files(kind, files, stage)
-    meta = dict(format='optoberry', version=3, kind=kind, created=int(time.time()),
+    meta = dict(format='optoberry', version=3 if system else 4, kind=kind, created=int(time.time()),
                 files=files, **profile)
     if not system:
         # Keep names out of telemetry archives.
@@ -277,6 +316,7 @@ def write_archive(stream, kind, stage, check=None):
         require(path.is_file() and not path.is_symlink())
         with closing(sqlite3.connect(path.as_uri()+'?mode=ro', uri=True)) as db:
             db.execute('PRAGMA trusted_schema=OFF')
+            db.execute('BEGIN')
             for record in db.execute('SELECT seq,utc,local_time,address,hex(raw),value,unit,quality,hex(frame) FROM samples ORDER BY seq'):
                 sample(record)
                 count += 1
@@ -284,7 +324,17 @@ def write_archive(stream, kind, stage, check=None):
                 if check and count % 4096 == 0:
                     check()
                 stream.write(encode(record))
-    stream.write(encode({'rows': count}))
+            totals=dict(run=0,batch=0)
+            for tag, payload in diagnostics(db):
+                totals[tag]+=1
+                total=count+sum(totals.values())
+                require(total<=MAX_ROWS)
+                if check and total%4096==0:
+                    check()
+                line=encode({tag:payload})
+                require(len(line)<=8192)
+                stream.write(line)
+    stream.write(encode(dict(rows=count, **({} if system else totals))))
     return count
 
 
@@ -306,23 +356,42 @@ def read_archive(stream, stage, expected, check=None):
         (stage/PROFILE).write_bytes(encode(profile))
     db = database(stage/'data.sqlite') if kind == 'history' else None
     count = previous = 0
+    ends={}
+    totals=dict(run=0,batch=0) if meta['version']==4 else {}
+    limit=8192 if totals else 2048
     try:
         while True:
-            line = stream.readline(2049)
-            require(0 < len(line) <= 2048)
+            line = stream.readline(limit+1)
+            require(0 < len(line) <= limit)
             row = json.loads(line)
-            if isinstance(row, dict):
-                require(row == {'rows': count} and type(row['rows']) is int and not stream.read(1))
+            if isinstance(row, dict) and 'rows' in row:
+                require(row==dict(rows=count,**totals) and all(type(v) is int for v in row.values()))
+                require(not stream.read(1))
                 break
-            require(db is not None and isinstance(row, list) and count < MAX_ROWS)
-            if check and count % 4096 == 0:
+            total=count+sum(totals.values())
+            require(db is not None and total<MAX_ROWS)
+            if check and total%4096==0:
                 check()
+            if isinstance(row,dict):
+                require(len(row)==1)
+                tag,payload=next(iter(row.items()))
+                require(tag in totals and isinstance(payload,list))
+                if tag=='run':
+                    require(not totals['batch'])
+                    db.execute('INSERT INTO message_runs_v1 VALUES(?,?,?,?,?,?,?,?,?,?)',
+                               diagnostic_run(payload,ends))
+                else:
+                    require(len(payload)==3 and messages.display_batch(db,*payload))
+                totals[tag]+=1
+                continue
+            require(isinstance(row,list) and len(line)<=2048 and not any(totals.values()))
             record = sample(row)
             require(record[0] > previous)
             previous = record[0]
             db.execute('INSERT INTO samples VALUES(?,?,?,?,?,?,?,?,?)', record)
             count += 1
         if db is not None:
+            advance_sequence(db,max(ends.values(),default=0))
             db.execute('INSERT INTO restored VALUES (?)', (previous,))
             db.commit()
             require(db.execute('PRAGMA integrity_check').fetchall() == [('ok',)])

@@ -42,10 +42,20 @@ def samples(t):
 
 def series(key, hours, now):
     if key=='alerts':
-        from alerts import describe, AA
-        return dict(now=now, gaps=False, truncated=False,
-                    events=[dict(describe(AA), start=now-900, last=now-660,
-                                 end=now-630, state='ended', partial=False)])
+        from alerts import describe
+        from message_log import GUIDES, confirmed_episodes
+        from datetime import datetime, timezone
+        base=now-now%60-1800
+        def wall(m):
+            return datetime.fromtimestamp(base+m*60,timezone.utc).strftime('%Y-%m-%dT%H:%M')
+        native=confirmed_episodes([dict(id=i,source='WO1C',code='2C',wall=wall(m),
+                                        state='start' if i%2==0 else 'end')
+                                   for i,m in enumerate([1,5,6,9])])
+        return dict(now=now, gaps=False, truncated=False, guides=list(GUIDES.values()),
+                    stored=[], native=native, archive=None, demo=True,
+                    events=[dict(describe(('0700',44)), start=base+75, last=base+525,
+                                 end=base+555, state='ended', partial=False,
+                                 seq=1,markers=[],before=base+45)])
     if key=='cycles':
         return dict(starts=9,complete=8,seconds=26460,mean=2880,coverage=99.7,end=now)
     start = now - hours*3600

@@ -64,7 +64,7 @@
 <div class="row sels"><select id="first" aria-label="Serie A"></select><select id="second" aria-label="Serie B"></select><button id="csv">↓ CSV</button></div>
 <div id="chart"></div><div id="summary"></div><details><summary data-i="table"></summary><div id="series"></div></details>
 </article></section>
-<section id="events" hidden><article class="card pad"><h2 data-i="events"></h2><p class="obHelp" data-it="Controlla la data del messaggio. Un codice in memoria può riferirsi a un evento già concluso.|Check the date. A stored code may refer to a past event."></p><div id="noticeLog"></div><details><summary data-it="Dettagli tecnici|Technical details"></summary><div id="codes"></div></details></article></section>
+<section id="events" hidden><article class="card pad"><div id="activeSignals" aria-live="polite"></div><div id="noticeLog"></div><details><summary data-it="Dettagli tecnici|Technical details"></summary><div id="codes"></div></details></article></section>
 <section id="system" hidden><article class="card pad"><h2 data-i="feed"></h2><div id="sys"></div><p class="obHelp" data-it="Il conteggio indica quante misure hanno dati recenti. Apri lo stato delle letture in alto per vedere quali mancano.|This counts readings with recent data. Open the status above to see missing readings."></p></article></section>
 <section id="registers" class="card pad" hidden><div class="row"><h2 data-i="channels"></h2><input id="filter" type="search" aria-label="Registro / Register"></div><p data-i="legend"></p><div id="regs"></div></section>
 <footer>© <span id="year5"></span> GioBert · <a href="https://github.com/GioBert" target="_blank" rel="noopener noreferrer">GitHub</a> · Built with AI</footer>
