@@ -76,12 +76,12 @@ function accounting(b){
   const cell=node(top,'div');node(cell,'small',tr(title));node(cell,'b',v);node(cell,'small',tr(note));
  }
  const energyText=v=>Number.isFinite(v)?num(v,2)+' kWh':'—';
- tile('Elettricità usata|Electricity used',energyText(b.electric_kwh),'Solo compressore|Compressor only');
+ tile('Consumo elettrico|Electricity used',energyText(b.electric_kwh),'Solo compressore|Compressor only');
  const known=Number.isFinite(b.heat_thermal_kwh)&&Number.isFinite(b.dhw_thermal_kwh);
  tile('Calore prodotto|Heat delivered',known?energyText(b.heat_thermal_kwh+b.dhw_thermal_kwh):'—','Casa e acqua calda|Heating and hot water');
- tile('Ricariche complete|Full charges',data.totals.covered?data.complete:'—','Bollitore|Tank');
+ tile('Ricariche osservate per intero|Fully observed charges',data.totals.covered?data.complete:'—','Bollitore|Tank');
  $('scale5').replaceChildren();$('legend5').replaceChildren();
- $('covered5').textContent=tr('Stime · Copertura elettrica |Estimates · Electrical coverage ')+num(b.coverage,1)+'%';
+ $('covered5').textContent=tr('Stime · Dati elettrici disponibili per il |Estimates · Electrical data available for ')+num(b.coverage,1)+tr('% del periodo|% of the period');
  for(const [key,name,color] of [['heat','Casa|Heating','#007761'],['dhw','Acqua calda|Hot water','#2779ac'],['defrost','Possibile sbrinamento|Possible defrost','#9463a7'],['other','Altro|Other','#687977'],['off','Compressore spento|Compressor off','#9ba7a5']]){
   const n=b[key+'_kwh'];
   if(!(n>0))continue;
@@ -100,7 +100,7 @@ function accounting(b){
   node(row,'td',num(b[key+'_ratio'],2));
   [...row.children].forEach((el,i)=>el.dataset.label=document.querySelectorAll('#account thead th')[i].textContent);
  }
- $('sum').textContent=tr('Compressore · |Compressor · ')+kwh(b.electric_kwh)+' kWh · '+tr('Copertura elettrica |Electrical coverage ')+num(b.coverage,2)+'%';
+ $('sum').textContent=tr('Compressore · |Compressor · ')+kwh(b.electric_kwh)+' kWh · '+tr('Dati elettrici disponibili per il |Electrical data available for ')+num(b.coverage,2)+tr('% del periodo|% of the period');
 }
 function render(){
  document.documentElement.lang=en?'en':'it';

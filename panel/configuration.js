@@ -25,7 +25,7 @@ function backupGuide(){
  };
  $('backupScope').textContent=t(kind==='system'?
   'Nomi, identità e impostazioni locali. Credenziali e autorizzazioni di scrittura sono escluse.|Names, identity and local settings. Credentials and write permissions are excluded.':
-  'Campioni disponibili e fino a 30 rilevazioni della configurazione. Home Assistant è escluso.|Available samples and up to 30 settings snapshots. Home Assistant is excluded.');
+  'Letture salvate e fino a 30 rilevazioni della configurazione. Lo storico di Home Assistant resta separato.|Saved readings and up to 30 settings snapshots. Home Assistant history stays separate.');
  $('backupCommand').textContent='sudo python3 -B /opt/optoberry/current/optoberry.py backup '+action+' '+kind;
  $('backupHint').textContent=t(hints[action]);
 }
@@ -95,7 +95,7 @@ function timetable(d,left,right){
 
 function overview(d,right,rows){
  const box=$('set5');box.replaceChildren();
- const friendly={'2000':'Casa · normale|Room · normal','2001':'Casa · ridotta|Room · reduced','6000':'Acqua calda|Hot water','2007':'Pendenza curva di riscaldamento|Heating curve slope'};
+ const friendly={'2000':'Casa · normale|Room · normal','2001':'Casa · ridotta|Room · reduced','6000':'Acqua calda impostata|Hot water target','2007':'Pendenza curva di riscaldamento|Heating curve slope'};
  for(const k of ['2000','2001','6000']){
   const r=rows.find(o=>o.k===k),cell=node(box,'div','');
   node(cell,'small',t(friendly[k]));node(cell,'b',r&&Number.isFinite(r.b)?fmt(r.m,r.b):'—');
@@ -178,9 +178,14 @@ function programStatus(service,right){
  }
  return unknown;
 }
+function permissionText(raw){
+ if(raw==='00')return 'Non consentito|Not permitted';
+ if(raw==='01')return 'Consentito|Permitted';
+ return 'Da verificare|Unconfirmed';
+}
 const additionalPrograms={
  hc2:'Riscaldamento · CR2|Heating · HC2',hc3:'Riscaldamento · CR3|Heating · HC3',
- buffer:'Accumulo riscaldamento|Heating buffer',electric:'Integrazione elettrica|Electric backup',
+ buffer:'Accumulo riscaldamento|Heating buffer',electric:'Aiuto elettrico per il bollitore|Electric backup for hot water',
  vent:'Ventilazione|Ventilation',cool:'Accumulo raffrescamento|Cooling buffer'
 };
 let systemProgram='buffer';
@@ -419,7 +424,7 @@ function targetGuide(box,service,read){
  'Le temperature indicano quanto si desidera in casa. La temperatura dell’acqua nei tubi può essere diversa.|These are room targets. Water in the pipes may be at a different temperature.':
  'Sopra e Normale usano lo stesso obiettivo. Con due sonde, Sopra riguarda la parte alta del bollitore e Normale l’intero volume. Con una sola sonda si controlla la temperatura in un solo punto. «Temp. 2» è una temperatura alternativa, usata solo quando richiesta.|Top and Normal share a target. With two sensors, Top heats the upper part and Normal the entire cylinder. One sensor measures a single point. Temp. 2 is an alternative target used only when requested.'));
  const fields=heating?[['2000','Casa · Normale|Room · Normal'],['2001','Casa · Ridotto|Room · Reduced']]:
-  [['6000','Sopra e Normale|Top and Normal'],['600C','Temp. 2 · alternativa|Temp. 2 · alternative']];
+  [['6000','Sopra e Normale|Top and Normal'],['600C','Seconda temperatura impostata|Second hot water target']];
  const grid=node(box,'div','','vt-grid vt-targets');
  const column=title=>{const col=node(grid,'div','');node(col,'strong',t(title));return col};
  const saved=column('Obiettivi della lettura selezionata|Selected snapshot targets');
@@ -452,7 +457,7 @@ function vtWeek(box,d,right,service,read){
  node(box,'p',t('Gli orari indicano quando il servizio è consentito. Sul display della regolazione, in caso di sovrapposizione prevale la barra più alta.|Periods show when operation is allowed. For overlaps, the highest bar on the controller display takes priority.'));
 }
 function vtLive(box,keys){
- const labels={'0101':'Esterna|Outside','0105':'Mandata|Flow','0106':'Ritorno|Return','010D':'Bollitore ACS|DHW tank','010B':'Accumulo|Buffer','0480':'Compressore|Compressor','0484':'Pompa secondaria|Secondary pump','048D':'Pompa CR1|HC1 pump','0490':'Ricircolo|Circulation','0494':'Valvola risc./ACS|Heating/DHW valve','16A4':'Potenza compressore|Compressor power',room:'Ambiente richiesto|Room target',flow:'Mandata richiesta|Flow target'};
+ const labels={'0101':'Esterna|Outside','0105':'Acqua in uscita|Outgoing water','0106':'Acqua di ritorno|Returning water','010D':'Acqua nel bollitore|Hot water tank','010B':'Accumulo|Buffer','0480':'Compressore|Compressor','0484':'Pompa secondaria|Secondary pump','048D':'Pompa del circuito 1|Circuit 1 pump','0490':'Ricircolo|Circulation','0494':'Destinazione selezionata|Selected destination','16A4':'Potenza compressore|Compressor power',room:'Ambiente richiesto|Room target',flow:'Mandata richiesta|Flow target'};
  const fields=keys.map(k=>[k,vtPair(box,labels[k],'—')]);
  const stamp=node(box,'p','');
  vtPaint=()=>{
@@ -501,7 +506,20 @@ function displaySettings(d,right,rows){
  const grid=node(body,'div','','vt-grid');
  const settings=(title,keys)=>{
   const card=vtCard(grid,title,'WO1C · '+t('Acquisizione|Snapshot'));
-  for(const [k,name] of keys)vtPair(card,name,read(k));
+  for(const [k,name] of keys){
+   if(k==='B000'){
+    node(card,'p',t(programStatus('hc',right)));
+   }else if(k==='6015'||k==='7902'){
+    vtPair(card,name,t(permissionText(right[k]?.[1])));
+   }else vtPair(card,name,read(k));
+  }
+  if(keys.some(([key])=>key==='6015')){
+   const help=node(card,'details','');
+   node(help,'summary',t('Come leggere questi valori|About these settings'));
+   node(help,'p',t('Il consenso permette alla centralina di usare il riscaldamento elettrico. La resistenza può essere spenta anche quando è consentito.|Permission lets the controller use electric heating. The heater can still be off when permitted.'));
+   node(help,'p',t('L’isteresi è la differenza di temperatura usata dalla regolazione per evitare continui avvii e arresti. 1 K di differenza equivale a 1 °C.|Hysteresis is the temperature difference used to avoid repeated starts and stops. A difference of 1 K equals 1 °C.'));
+   node(help,'small','Vitotronic 200 WO1C · 5817955 IT · 11/2023 · pp. 39–43');
+  }
   const select=node(card,'select','');
   select.ariaLabel=t('Acquisizione Vitotronic|Vitotronic snapshot');
   for(const opt of $('right').options)select.add(new Option(opt.text,opt.value));
@@ -512,17 +530,17 @@ function displaySettings(d,right,rows){
  const live=(title,keys)=>vtLive(vtCard(grid,title,'OptoBerry · '+t('In diretta|Live')),keys);
  const week=(title,key)=>vtWeek(vtCard(body,title,'WO1C'),d,right,key,read);
  if(vtSection===0){
-  settings('Riscaldamento · CR1|Heating · HC1',[['2000','Temp. nom. ambiente|Normal room target'],['2001','Temp. nom. amb. ridotta|Reduced room target'],['200E','Limite mandata|Flow limit'],['B000','Programma · codice|Program · code']]);
+  settings('Riscaldamento · CR1|Heating · HC1',[['2000','Temperatura desiderata in casa|Normal room target'],['2001','Temperatura desiderata in casa · ridotta|Reduced room target'],['200E','Limite mandata|Flow limit'],['B000','Programma · codice|Program · code']]);
   vtCurve(vtCard(grid,'Curva di riscaldamento|Heating curve','WO1C · CR1'),d.display,read);
   live('Circuito di riscaldamento|Heating circuit',['0101','room','flow','0105','0106','048D']);
   week('Programma orario riscaldamento|Heating schedule','hc');
  }else if(vtSection===1){
-  settings('Acqua calda sanitaria|Domestic hot water',[['6000','Temp. nom. acqua calda|Hot water target'],['600C','Temp. nominale 2|Second target'],['6006','Temperatura massima|Maximum temperature'],['6007','Isteresi pompa di calore|Heat pump hysteresis'],['6015','Consenso elettrico · codice|Electric enable · code']]);
+  settings('Acqua calda sanitaria|Domestic hot water',[['6000','Temperatura impostata per l’acqua calda|Normal hot water target'],['600C','Seconda temperatura impostata|Second hot water target'],['6006','Temperatura massima|Maximum temperature'],['6007','Isteresi pompa di calore|Heat pump hysteresis'],['6015','Aiuto elettrico per il bollitore|Electric backup for hot water']]);
   live('Bollitore e ricircolo|Cylinder and circulation',['010D','0494','0490','0480']);
   week('Programma orario acqua calda|Hot water schedule','dhw');
   week('Programma orario ricircolo|Circulation schedule','loop');
  }else if(vtSection===2){
-  settings('Accumulo e integrazione|Buffer and backup',[['7203','Isteresi accumulo|Buffer hysteresis'],['7204','Massima accumulo|Buffer limit'],['7202','Valore fisso accumulo|Fixed buffer setting'],['7902','Riscaldamento · codice|Heating · code'],['6015','Acqua calda · codice|Hot water · code']]);
+  settings('Accumulo e integrazione|Buffer and backup',[['7203','Isteresi accumulo|Buffer hysteresis'],['7204','Massima accumulo|Buffer limit'],['7202','Valore fisso accumulo|Fixed buffer setting'],['7902','Aiuto elettrico per la casa|Electric backup for heating'],['6015','Aiuto elettrico per il bollitore|Electric backup for hot water']]);
   live('Serbatoio di accumulo|Buffer tank',['010B','0105','0106','0484']);
   const card=vtCard(body,'Programmi impianto|System schedules','WO1C');
   systemSchedules(card,d,right,read);

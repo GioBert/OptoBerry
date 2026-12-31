@@ -60,3 +60,7 @@ assert.match(status('hc2',{7000:'02',B001:'02'}),/Escluso/);
 assert.match(status('hc3',{7000:'0a',7044:'00',B002:'05'}),/continua/);
 assert.match(status('vent',{'7D00':'00',B005:'02'}),/disabilitata/);
 assert.match(status('vent',{'7D00':'02',B005:'02'}),/automatico/);
+
+for(const [raw,expected] of [['00','Non consentito'],['01','Consentito'],['0100','Da verificare'],['02','Da verificare'],[undefined,'Da verificare']]){
+ assert.equal(statusScope.permissionText(raw).split('|')[0],expected);
+}

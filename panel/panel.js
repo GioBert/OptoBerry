@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id);
 const all=s=>[...document.querySelectorAll(s)];
 const put=(el,text)=>{if(el.textContent!==String(text)) el.textContent=text};
 const words={
-network:'Sinottico|Schematic',floor:'Pavimento|Floor heating',buffer:'Accumulo|Buffer',cylinder:'Bollitore|DHW tank',lower:'Sonda bassa|Lower sensor',
+network:'Sinottico|Schematic',floor:'Circuito 1|Circuit 1',buffer:'Accumulo|Buffer',cylinder:'Bollitore|DHW tank',lower:'Sonda|Sensor',
 use:'Utenze ACS|Hot taps',cmd1:'Pompa CR1|HC1 pump',recirc:'Ricircolo|Circulation',zonePump:'Pompa circuito 1|Circuit 1 pump',frequency:'Frequenza|Frequency',
 branch:'Deviatrice|Diverter',passHot:'Bypass mandata · NC|Supply bypass · NC',passCold:'Bypass ritorno · NC|Return bypass · NC',bypasses:'Bypass NC · da progetto|NC bypasses · design',
 pathHot:'Mandata selezionata|Selected supply',pathCold:'Ritorno|Return',pathUnknown:'Bypass e ricircolo da verificare|Unverified bypasses and recirculation',
@@ -17,14 +17,14 @@ outside:'Esterno|Outside',comp:'Compressore|Compressor',flow:'Mandata|Supply',ba
 heat:'Riscaldamento|Heating',water:'Acqua calda|Hot water',target:'Obiettivo|Target',
 electric:'Assorbimento compressore|Compressor input',waterpower:'16A1 · grezzo|16A1 · raw',defrost:'Possibile sbrinamento|Possible defrost',thermal:'Termica C1|C1 output',
 pump:'Pompa secondaria|Secondary pump',delta:'Salto termico|Temperature difference',table:'Dati del grafico|Chart data',
-channels:'Registri Optolink|Optolink registers',feed:'Stato della raccolta|Collection status',
+channels:'Registri Optolink|Optolink registers',feed:'Aggiornamento delle misure|Reading updates',
 legend:'A · riscontro specifico   /   B · da catalogo   /   C · da confermare. Tocca una voce per vedere fonte e qualità.|A · cross-checked   /   B · catalogue   /   C · provisional. Select a row for sources and quality.',
 explore:'Apri andamento|View trends',
 waiting:'In attesa di dati|Waiting for data',lost:'Connessione interrotta|Disconnected',
 fresh:'In diretta|Live',partial:'Dati parziali|Partial data',unknown:'Stato incerto|Uncertain state',
 none:'Nessun confronto|No comparison',live:'Dati aggiornati|Fresh readings',
 see:'Ultima misura|Last sample',age:'Età|Age',period:'Intervallo|Interval',
-old:'Scaduto|Stale',quality:'Qualità|Quality',data:'Campioni disponibili|Available readings',
+old:'Non aggiornato|Stale',quality:'Qualità|Quality',data:'Campioni disponibili|Available readings',
 warn:'Le misure mancanti o scadute sono indicate con un trattino. Verifica lettore e collegamento Optolink.|Missing or stale readings appear as dashes. Check the reader and Optolink connection.',
 error:'Storico non disponibile|History unavailable',empty:'Nessun campione nel periodo|No samples in this interval',
 idle:'Compressore spento|Compressor off',hour:'Ora|Time',raw:'Byte ricevuti|Received bytes',
@@ -36,7 +36,7 @@ stamp:'Cronologia incerta per variazione dell’orologio. I campioni sovrapposti
 const labels={
 '0480':words.comp,'1A54':'Frequenza compressore|Compressor frequency','16A4':words.electric,
 '16A0':'Potenza termica indicata C1|Indicated heat output C1','16A1':words.waterpower,
-'0105':words.flow,'0106':words.back,'010D':'Sonda ACS inferiore|Lower DHW sensor','0484':words.pump,
+'0105':words.flow,'0106':words.back,'010D':'Sonda del bollitore|Tank sensor','0484':words.pump,
 '048D':'Pompa circuito 1|Circuit 1 pump','0490':'Ricircolo ACS|DHW recirculation','0494':'Destinazione valvola|Valve destination',
 '0488':'Resistenza 1|Electric stage 1','0489':'Resistenza 2|Electric stage 2','04C6':'Segnale accumulo sbrinamento|Defrost buffer signal',
 'B410':'Pressione di aspirazione|Suction pressure','B411':'Pressione gas caldo|Discharge pressure',
@@ -117,6 +117,7 @@ put($('lang'),en?'IT':'EN');
   b.dataset.hours=h;b.onclick=()=>{hours=h;draw()};
  }
  choices($('first').value||'0105',$('second').value||'0106');
+ plotCaption();
  view();
 }
 const chartKeys=['1280','B404','B434','B40B'];
@@ -125,7 +126,7 @@ Object.assign(labels,{'1280':'Mandata richiesta CR1|HC1 flow target','B404':'Ref
 Object.assign(words,{demand:'Richieste e temperature|Demand and temperatures',coolant:'Circuito frigorifero|Refrigerant circuit',
  rawNote:'Fabbisogni e flussostato sono codici della regolazione. Il flussostato non misura la portata.|Demand and flow switch values are controller codes. The switch does not measure flow rate.',
  compareGas:'Confronta surriscaldamento|Compare superheat',loads:'Ore per classe di carico|Hours by load class',
- cycles:'Cicli del compressore|Compressor cycles',flowPlot:'Mandata e obiettivo|Flow and target',gasPlot:'Surriscaldamento|Superheat'});
+ cycles:'Cicli del compressore|Compressor cycles',flowPlot:'Uscita e obiettivo|Outlet and target',gasPlot:'Surriscaldamento|Superheat'});
 const units=k=>chartKeys.includes(k)?(['B434','B40B'].includes(k)?'K':'°C'):rows[k]?.[2];
 const fields=[
  ['160D','Esterna media|Mean outside','°C'],['acs','Obiettivo ACS attivo|Active DHW target','°C'],
@@ -173,7 +174,7 @@ function renderPlus(){
   field($('cycleStats'),'Cicli completi|Complete cycles',c.complete);
   field($('cycleStats'),'Tempo di funzionamento|Runtime',num(c.seconds/3600)+' h');
   field($('cycleStats'),'Durata media|Mean duration',c.mean==null?'—':num(c.mean/60)+' min');
-  put($('coverage'),tr('Copertura |Coverage ')+num(c.coverage)+'% · '+date(c.end,false)+' · '+tr('Media sui cicli completi.|Mean of complete cycles.'));
+  put($('coverage'),tr('Dati disponibili |Data coverage ')+num(c.coverage)+'% · '+date(c.end,false)+' · '+tr('Media sui cicli completi.|Mean of complete cycles.'));
  }else put($('coverage'),cycleError?t('error'):c?t('empty'):tr('Lettura dello storico…|Loading history…'));
 }
 async function loadCycles(){
@@ -278,21 +279,29 @@ function refreshMode(){
  const status=!stamp?'waiting':!connected()?'lost':mode;
  const label={heat:'Modalità riscaldamento|Heating mode',water:'Produzione acqua calda|Heating water',idle:'Compressore spento|Compressor off',defrost:'Possibile sbrinamento|Possible defrost',unknown:'Verifica dello stato|Checking status',waiting:'Lettura in corso…|Loading…',lost:'Impianto non raggiungibile|Connection lost'};
  put($('situation'),tr(label[status]||label.unknown));
+ const reason={
+  heat:'La centralina ha attivato il compressore e selezionato il circuito di riscaldamento.|The controller has switched on the compressor and selected heating.',
+  water:'La centralina ha attivato il compressore e selezionato il bollitore.|The controller has switched on the compressor and selected the hot water tank.',
+  idle:'Le pompe possono continuare a far circolare l’acqua.|The pumps may still circulate water.',
+  defrost:'La centralina segnala un possibile ciclo di sbrinamento.|The controller indicates a possible defrost cycle.',
+  lost:'Le misure non sono aggiornate.|Readings are out of date.'
+ };
+ put($('reason'),tr(reason[status]||'La modalità sarà visibile dopo la conferma delle letture.|Waiting for consistent controller readings.'));
  document.body.dataset.scene=({heat:0,water:1,idle:2,defrost:3})[status]??5;
  document.body.style.setProperty('--route',({heat:'#d45b22',water:'#2177a7',defrost:'#7261b5',lost:'#bb3434'})[status]||'#667d80');
  document.body.classList.toggle('spin',c===1&&mode!=='defrost');
  put($('running'),tr('Compressore |Compressor ')+show('0480').toLowerCase());
  for(const [id,k] of [['zone','048D'],['loop5','0490']]){
   const value=val(k);
-  put($(id),componentState(k,value,en));
+  put($(id),value===1?tr('Comando attivo|Command on'):value===0?tr('Comando inattivo|Command off'):tr('Dato assente|No reading'));
  }
- put($('goal'),tr('Obiettivo |Target ')+show('6000'));
+ put($('goal'),tr('Obiettivo base |Base target ')+show('6000'));
  const flow=val('0105');
- const aligned=mode==='heat'&&flow!==null&&Number.isFinite(extra.flow)&&Math.abs(rows['0105'][0]-extra.at)<=15;
+ const aligned=mode==='heat'&&flow!==null&&Number.isFinite(extra.flow)&&connected()&&now()>=extra.at&&now()-extra.at<=120&&Math.abs(rows['0105'][0]-extra.at)<=15;
  $('flowGap').hidden=!aligned;
- if(aligned)put($('flowGap'),tr('Scarto riscaldamento · |Heating difference · ')+num(flow-extra.flow)+' K');
- put($('flow5').previousElementSibling,tr('Uscita riscaldamento|Heating outlet'));
- put($('compare5'),tr('Confronta con il riscaldamento →|Compare with heating target →'));
+ if(aligned)put($('flowGap'),tr('Uscita · |Outlet · ')+(Math.abs(flow-extra.flow)<0.05?tr('Uscita in linea con l’obiettivo|Outlet on target'):num(Math.abs(flow-extra.flow))+' °C '+tr(flow>extra.flow?'sopra l’obiettivo di riscaldamento|above heating target':'sotto l’obiettivo di riscaldamento|below heating target')));
+
+ put($('compare5'),tr('Andamento del riscaldamento →|Heating trends →'));
  put($('room5'),$('roomGoal').textContent);put($('flow5'),$('flowGoal').textContent);
  put($('weekTitle'),tr('Orari del ricircolo acqua calda|Hot water circulation schedule'));
 }
@@ -360,7 +369,7 @@ function render(){
  refreshMode();
  const code=valid('0710')?rows['0710'][4].slice(0,2).toUpperCase():'';
  put($('message'),code==='AA'?tr('AA · Sbrinamento interrotto. Codice in memoria.|AA · Defrost interrupted. Stored code.'):code==='2C'?tr('2C · Origine da verificare. Nel menu generale può indicare l’interruzione della sonda F24. Negli storici frigoriferi [2] e [4] indica un differenziale di pressione insufficiente. Verificare Systeminformation e la voce sul display prima di interpretare. WO1C, pp. 93, 162, 167 e 197.|2C · Check source. Possible open F24 sensor in the main menu or insufficient pressure differential in refrigerant logs [2] and [4]. Confirm controller and display entry first. WO1C pp. 93, 162, 167 and 197.'):tr('Per interpretare il codice servono origine, variante della regolazione e testo visualizzato.|Identify the source, controller variant and display text before interpreting this code.'));
- put($('sys'),t('live')+'   '+count+' / 51   ·   '+t('see')+'   '+(last?date(last):'—'));
+ put($('sys'),tr('Misure recenti · |Recent readings · ')+count+' / '+keys.length+'   ·   '+tr('Ultimo dato |Last reading ')+'   '+(last?date(last):'—'));
  if($('detail').open)inspect(detail);
 }
 let equipmentItems=[];
@@ -411,6 +420,7 @@ function inspect(k){
   if(r){node('p',t('raw'),el);node('code',r[4],el)}
  }
  node('p',t('origin'),el);
+ if(['010D','6000','0490'].includes(k))node('p','Vitotronic 200 WO1C · 5817955 IT · 11/2023 · pp. 39–41',el);
  if(['0480','0484','048D','0490','0488','0489'].includes(k))node('p',tr('Lo stato indica il comando della centralina. Il funzionamento effettivo non è misurato.|The controller reports a command. Physical operation is not measured.'),el);
  if(k==='04C6')node('p',tr('Questo segnale da solo non conferma lo sbrinamento.|This signal alone does not confirm defrost.'),el);
  node('p',grade(k)==='C'?tr('Ipotesi sperimentale. Non usare come allarme.|Provisional interpretation. Do not use for alarms.'):grade(k)==='A'?tr('Confrontato con la centralina. Verificare l’ora dopo ogni interruzione.|Cross-checked with the controller. Check time after outages.'):tr('Catalogo CU401B_S. La lettura non conferma da sola lo stato fisico del componente.|CU401B_S catalogue. Reading alone does not confirm physical component state.'),el);
@@ -472,7 +482,17 @@ function paint(){
  if(stateKey)messages.push(tr('I valori intermedi sono medie dei campioni nell’intervallo.|Intermediate values are sample averages within each interval.'));
  put($('summary'),messages.join('   ·   '));
 }
+function plotCaption(){
+ const pair=[$('first').value,$('second').value].join('/');
+ const help={
+  '0105/1280':'Confronta la temperatura in uscita con quella richiesta dal circuito 1. Quando si scalda il bollitore, i due valori possono divergere.|Compare outlet water with the circuit 1 target. They can differ while heating tap water.',
+  '0105/0106':'La mandata è l’acqua che esce dalla pompa di calore. Il ritorno è l’acqua che rientra.|Supply water leaves the heat pump. Return water flows back into it.',
+  'B434/B40B':'Il surriscaldamento è una differenza di temperatura del refrigerante. Una variazione di 1 K equivale a una di 1 °C.|Superheat is a temperature difference in the refrigerant. A change of 1 K equals a change of 1 °C.'
+ };
+ put($('plotHelp'),tr(help[pair]||'Scegli una misura e il periodo da esaminare. Puoi aggiungere una seconda misura per confrontarle.|Choose a reading and a period. Add a second reading to compare them.'));
+}
 async function draw(){
+ plotCaption();
  const id=++serial;
  graphTime=Date.now();
  for(const b of all('[data-hours]'))b.setAttribute('aria-pressed',String(+b.dataset.hours===hours));
@@ -537,9 +557,9 @@ $('compare5').onclick=()=>$('flowPlot').click();
 const guide={
 '0480':['Pompa di calore|Heat pump','La modalità è dedotta dal comando del compressore, dalla posizione della valvola e dal segnale di sbrinamento. Anche a compressore spento, l’accumulo può fornire calore.|The mode is inferred from the compressor command, valve position and defrost signal. The buffer may supply heat even when the compressor is off.'],
 '0101':['Temperatura esterna|Outdoor temperature','Lettura della sonda esterna.|Outdoor sensor reading.'],
-'010B':['Accumulo riscaldamento|Heating buffer','Conserva acqua calda per il pavimento.|Stores warm water for floor heating.'],
-'010D':['Acqua nel bollitore|Hot water tank','Temperatura nella parte bassa del serbatoio.|Measured near the bottom of the tank.'],
-'048D':['Riscaldamento a pavimento|Floor heating','Lo stato indica il comando della centralina. La portata non viene misurata.|Pump command. Flow rate is not measured.'],
+'010B':['Accumulo riscaldamento|Heating buffer','Contiene acqua per il circuito di riscaldamento. È separato dal bollitore sanitario.|Stores heating water separately from domestic hot water.'],
+'010D':['Acqua nel bollitore|Hot water tank','La sonda misura la temperatura nel serbatoio. Al rubinetto può essere diversa.|The tank sensor reading can differ from the temperature at the tap.'],
+'048D':['Pompa del circuito 1|Circuit 1 pump','Lo stato indica il comando della centralina. La portata non viene misurata.|Pump command. Flow rate is not measured.'],
 '0490':['Ricircolo acqua calda|Hot water circulation','La centralina comanda la pompa di ricircolo. Il flusso ai rubinetti non viene misurato.|Command for the pump that brings hot water closer to taps.'],
 '0105':['Acqua in uscita|Outgoing water','Dalla pompa di calore verso l’impianto.|Water leaving the heat pump.'],
 '0106':['Acqua di ritorno|Returning water','Acqua che rientra nella pompa di calore.|Water returning to the heat pump.'],
@@ -547,11 +567,22 @@ const guide={
 '16A0':['Potenza termica|Heat output','Calore prodotto in questo momento. Può includere l’acqua sanitaria.|Current heat output. May include domestic hot water.'],
 '0484':['Pompa secondaria|Secondary pump','Fa circolare acqua sul lato impianto.|Circulates water on the heating side.'],
 '0494':['Destinazione selezionata|Selected destination','La valvola indirizza l’acqua al riscaldamento o al bollitore.|The valve directs water to heating or the tank.'],
-'6000':['Acqua calda impostata|Hot water target','Temperatura desiderata nel bollitore.|Desired tank temperature.'],
+'6000':['Acqua calda impostata|Hot water target','È il valore ordinario. La fascia oraria può prevedere un secondo obiettivo.|This is the normal target. The schedule can specify a second target.'],
 '1A54':['Frequenza compressore|Compressor frequency','Indica il ritmo di lavoro del compressore.|Indicates compressor speed.']};
 function explain(k){
  const [title,desc]=guide[k]||[labels[k],'Dato della centralina.|Controller reading.'];
  const box=$('friendly');box.replaceChildren();node('h2',tr(title),box);node('strong',['048D','0490','0480'].includes(k)?tr({'048D':'Pompa |Pump ','0490':'Ricircolo |Circulation ','0480':'Compressore |Compressor '}[k])+componentState(k,val(k),en).toLowerCase():show(k),box);node('p',tr(desc),box);
+ const time=key=>valid(key)&&(!numeric(key)||val(key)!==null)?date(rows[key][0]):tr('Dato non disponibile|Reading unavailable');
+ const source=['048D','0490','0480','0484'].includes(k)?'Comando|Command':k==='6000'?'Impostazione|Setting':rows[k]?.[3]==='estimate'?'Stima|Estimate':'Lettura|Reading';
+ node('small',tr(source)+' · '+time(k),box);
+ if(k==='010D'||k==='6000'){
+  const other=k==='010D'?'6000':'010D';
+  const ref=node('div','',box);ref.className='pairedReading';
+  node('span',tr(k==='010D'?'Obiettivo ordinario|Normal target':'Acqua nel bollitore|Tank reading'),ref);
+  node('b',val(other)===null?'—':show(other),ref);
+  node('small',time(other),ref);
+  if(k==='010D')node('p',tr('Il programma può usare un secondo obiettivo.|The schedule can use a second target.'),box);
+ }
  if(!$('detail').open)$('details5').open=false;
 }
 

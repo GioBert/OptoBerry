@@ -389,3 +389,30 @@ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0}nav a{justify-content
 @media(max-width:600px){.ob-inspect input{width:100%}.ob-inspect{gap:0}}
 @container (max-width:60px){.ob-track b{display:none}}
 .ob-missing{margin-top:10px;color:var(--muted)}
+
+#reason{margin:4px 0 0 23px;font-size:14px;color:var(--muted);line-height:1.4}
+#plant .statusline h2{min-height:0}
+.compareReadings .targetLink{text-align:left;padding:0;border:0;background:transparent;color:inherit}
+.targetLink{text-decoration:underline;text-underline-offset:3px}
+#friendly>small,.pairedReading small{display:block;color:var(--muted);margin-top:7px}
+.pairedReading{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;padding:14px 16px;margin:17px 0 10px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.pairedReading small{grid-column:1/-1;margin:0}
+.pairedReading b{font-size:20px}
+@media(max-width:760px){#reason{font-size:13px;margin:5px 0 0}.statusline{align-items:flex-start}.station{height:auto;min-height:137px}}
+
+.compareReadings{width:100%;margin:12px 0 8px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.compareReadings :is(td,th){padding:6px 5px;text-align:right;border-bottom:1px solid var(--line);font-size:15px;white-space:nowrap}
+.compareReadings th:first-child{text-align:left;padding-left:0}
+.compareReadings thead th,.obHelp,.roomTarget{color:var(--muted);font-size:14px;font-weight:400}
+.compareReadings td{font-weight:650;font-size:18px}
+.compareReadings td:last-child,.compareReadings .targetLink{color:var(--accent,currentColor)}
+.compareReadings .targetLink{font:inherit;min-height:36px}
+.roomTarget{display:flex;justify-content:space-between;gap:6px;margin:10px 0}
+#flowGap{display:block;margin:6px 0}
+#flowGap[hidden]{display:none}
+.obHelp{margin:8px 0 14px;line-height:1.5}
+@media(max-width:760px){.board .station:nth-of-type(odd) b{font-size:14px}.compareReadings td{font-size:16px}}
+@media(max-width:370px){.compareReadings :is(th,td){font-size:13px;padding:5px 2px}}
+
+#plotHelp{padding:0 24px}
+@media(max-width:760px){#plotHelp{padding:0 14px}}

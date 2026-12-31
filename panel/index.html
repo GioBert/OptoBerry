@@ -17,7 +17,7 @@
 <p id="qualityNotice" hidden></p><ul id="qualityList"></ul>
 </dialog>
 <section id="plant"><article class="card hero">
-<div class="statusline"><h2 id="situation" aria-live="polite"></h2><button data-key="0101" class="outside"><span data-it="Esterno|Outside"></span> <b data-v="0101"></b></button></div>
+<div class="statusline"><div><h2 id="situation" aria-live="polite"></h2><p id="reason"></p></div><button data-key="0101" class="outside"><span data-it="Esterno|Outside"></span> <b data-v="0101"></b></button></div>
 <div class="board">
 <svg class="paths" viewBox="0 0 1000 320" preserveAspectRatio="none" aria-hidden="true">
 <path d="M170 160H330Q350 160 350 140V100Q350 80 370 80H860" class="hot"/>
@@ -30,13 +30,18 @@
 <circle cx="57" cy="58" r="36" fill="#deebe8"/><g class="rotor" fill="#316362"><path id="petal" d="M57 58Q23 50 38 38Q55 21 57 58"/><use href="#petal" transform="rotate(90 57 58)"/><use href="#petal" transform="rotate(180 57 58)"/><use href="#petal" transform="rotate(270 57 58)"/></g><circle cx="57" cy="58" r="6" fill="white"/><path d="M122 29h14" stroke="#009873" stroke-width="4"/></svg>
 <strong data-it="Pompa di calore|Heat pump"></strong><small id="running"></small></button>
 <button class="station heat5" data-key="010B"><svg viewBox="0 0 64 76"><rect x="10" y="4" width="44" height="67" rx="15" fill="#f9e4d4"/><path d="M10 18H54M10 57H54"/><path d="M4 30H38q5 0 5 4t-5 4H24q-5 0-5 4t5 4H38q5 0 5 4t-5 4H4" stroke="#c86026"/></svg><span><small data-it="Accumulo|Heating buffer"></small><b data-v="010B"></b></span></button>
-<button class="station heat5" data-key="048D"><svg viewBox="0 0 64 72"><path d="M4 28 32 5 60 28M10 24V62H54V24"/><path d="M17 53H43q6 0 6-5t-6-5H22q-6 0-6-5t6-5H46" stroke="#db682a" stroke-width="4"/></svg><span><small data-it="Pavimento|Floor heating"></small><b id="zone"></b><small data-it="Pompa|Pump"></small></span></button>
+<button class="station heat5" data-key="048D"><svg viewBox="0 0 64 72"><path d="M4 28 32 5 60 28M10 24V62H54V24"/><path d="M17 53H43q6 0 6-5t-6-5H22q-6 0-6-5t6-5H46" stroke="#db682a" stroke-width="4"/></svg><span><small data-it="Circuito 1|Circuit 1"></small><b id="zone"></b><small data-it="Pompa|Pump"></small></span></button>
 <button class="station water5" data-key="010D"><svg viewBox="0 0 64 76"><rect x="10" y="4" width="44" height="67" rx="15" fill="#deeffb"/><path d="M10 18H54M10 57H54"/><path d="M4 30H38q5 0 5 4t-5 4H24q-5 0-5 4t5 4H38q5 0 5 4t-5 4H4" stroke="#23779e"/></svg><span><small data-it="Bollitore|Hot water tank"></small><b data-v="010D"></b><small id="goal"></small></span></button>
 <button class="station water5" data-key="0490"><svg viewBox="0 0 64 72"><path d="M4 22H16V15H32V22H40Q57 22 57 40H45Q45 33 37 33H4ZM24 15V8M12 8H36"/><path d="M51 46Q39 63 51 64Q63 63 51 46" fill="#89c7e9" stroke="#26749b"/></svg><span><small data-it="Acqua calda|Hot water"></small><b id="loop5"></b><small data-it="Ricircolo|Circulation"></small></span></button>
 </div>
 <div class="readings"><button data-key="0105"><small data-it="Acqua in uscita|Outgoing water"></small><b data-v="0105"></b></button><button data-key="0106"><small data-it="Acqua di ritorno|Returning water"></small><b data-v="0106"></b></button><button data-key="16A4"><small data-it="Potenza elettrica compressore|Compressor input"></small><b data-v="16A4"></b></button><button data-key="16A0"><small data-it="Potenza termica|Heat output"></small><b data-v="16A0"></b></button></div>
 </article>
-<div class="pair"><article class="card pad"><h2 data-it="Temperature impostate|Target temperatures"></h2><div class="targets"><div><small data-it="Casa|Room"></small><b id="room5"></b></div><div><small data-it="Acqua in uscita|Outgoing water"></small><b id="flow5"></b></div><div><small data-it="Acqua calda|Hot water"></small><b data-v="6000"></b></div></div><small id="flowGap"></small><button class="compare5" id="compare5" data-it="Confronta uscita e obiettivo →|Compare outlet and target →"></button></article><article class="card pad plusCard"><div class="row"><h2 data-it="Compressore|Compressor"></h2><small>24 h</small></div><div id="cycleStats" class="fieldgrid"></div><p id="coverage"></p></article></div>
+<div class="pair"><article class="card pad"><h2 data-it="Temperature a confronto|Temperature comparison"></h2>
+<table class="compareReadings"><thead><tr><th scope="col" data-it="Acqua|Water"></th><th scope="col" data-it="Misurata|Measured"></th><th scope="col" data-it="Riferimento|Reference"></th></tr></thead>
+<tbody><tr><th scope="row" data-it="Uscita pompa|Pump outlet"></th><td data-v="0105"></td><td id="flow5"></td></tr>
+<tr><th scope="row"><button class="targetLink" data-key="6000" data-it="Bollitore|Tank"></button></th><td data-v="010D"></td><td data-v="6000"></td></tr></tbody></table>
+<small id="flowGap"></small><div class="roomTarget"><span data-it="Temperatura desiderata in casa|Room target"></span> <b id="room5"></b></div>
+<button class="compare5" id="compare5" data-it="Confronta uscita e obiettivo →|Compare outlet and target →"></button></article><article class="card pad plusCard"><div class="row"><h2 data-it="Compressore|Compressor"></h2><small>24 h</small></div><div id="cycleStats" class="fieldgrid"></div><p id="coverage"></p></article></div>
 <div id="cr1" class="card cr1"><div hidden><span id="crTitle"></span><span id="crStamp"></span><span id="flowLabel"></span><span id="flowGoal"></span><span id="roomLabel"></span><span id="roomGoal"></span><span id="diffLabel"></span></div>
 <details id="weekBox"><summary><strong id="weekTitle"></strong> <span id="weekStamp"></span></summary>
 <p id="weekNote"></p><div id="weekRows"></div></details></div><details class="fold card"><summary data-it="Schema idraulico dettagliato|Detailed hydraulic diagram"></summary><div id="original"><p class="pad"><span data-it="Scarto rispetto al riferimento di riscaldamento|Difference from heating target"></span> <b id="flowDiff"></b></p><div id="networkView">
@@ -55,12 +60,12 @@
 </div></div></details></section>
 <section id="trend">
 <article class="card plot"><div class="row cap"><h2 data-i="trend"></h2><div id="ranges"></div></div>
-<div class="presets"><button id="flowPlot" data-i="flowPlot"></button><button id="gasPlot" data-i="gasPlot"></button></div>
+<p id="plotHelp" class="obHelp"></p><div class="presets"><button id="flowPlot" data-i="flowPlot"></button><button id="gasPlot" data-i="gasPlot"></button></div>
 <div class="row sels"><select id="first" aria-label="Serie A"></select><select id="second" aria-label="Serie B"></select><button id="csv">↓ CSV</button></div>
 <div id="chart"></div><div id="summary"></div><details><summary data-i="table"></summary><div id="series"></div></details>
 </article></section>
-<section id="events" hidden><article class="card pad"><h2 data-i="events"></h2><div id="noticeLog"></div><details><summary data-it="Dettagli tecnici|Technical details"></summary><div id="codes"></div></details></article></section>
-<section id="system" hidden><article class="card pad"><h2 data-i="feed"></h2><div id="sys"></div></article></section>
+<section id="events" hidden><article class="card pad"><h2 data-i="events"></h2><p class="obHelp" data-it="Controlla la data del messaggio. Un codice in memoria può riferirsi a un evento già concluso.|Check the date. A stored code may refer to a past event."></p><div id="noticeLog"></div><details><summary data-it="Dettagli tecnici|Technical details"></summary><div id="codes"></div></details></article></section>
+<section id="system" hidden><article class="card pad"><h2 data-i="feed"></h2><div id="sys"></div><p class="obHelp" data-it="Il conteggio indica quante misure hanno dati recenti. Apri lo stato delle letture in alto per vedere quali mancano.|This counts readings with recent data. Open the status above to see missing readings."></p></article></section>
 <section id="registers" class="card pad" hidden><div class="row"><h2 data-i="channels"></h2><input id="filter" type="search" aria-label="Registro / Register"></div><p data-i="legend"></p><div id="regs"></div></section>
 <footer>© <span id="year5"></span> GioBert · <a href="https://github.com/GioBert" target="_blank" rel="noopener noreferrer">GitHub</a> · Built with AI</footer>
 </main>
